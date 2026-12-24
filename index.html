@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>শীতের পিঠা</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;800&family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Procedural, animated 3D village scene (no background image) -->
+<div class="scene" aria-hidden="true"></div>
+<div class="vignette"></div>
+
+<main class="stage">
+  <div id="app" style="width:100%;display:flex;justify-content:center"></div>
+</main>
+
+<div class="hint" aria-hidden="true">
+  <span class="dot"><span class="ico" id="hint-enter"></span></span>
+  <span>↑ ↓ বেছে নিন · ↵ নির্বাচন</span>
+</div>
+
+<script src="script.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script src="scene3d.js"></script>
+</body>
+</html>
