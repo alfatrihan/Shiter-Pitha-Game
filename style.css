@@ -18,7 +18,7 @@
     font-family:'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif;
     color:var(--ink);
     overflow:hidden;
-    background:#8fbf7a;
+    background:linear-gradient(180deg,#a9c4c8 0%,#d8d0b7 58%,#87936a 100%);
   }
 
   /* ---------- Icons ---------- */
@@ -75,12 +75,17 @@
   .sunglow{animation:glow 6s ease-in-out infinite alternate}
   @keyframes glow{from{opacity:.75}to{opacity:1}}
 
-  .leaf{
-    position:fixed;top:-40px;z-index:2;pointer-events:none;
-    width:18px;height:18px;animation:fall linear infinite;
+  .fog-puff{
+    position:fixed;top:-30vmax;z-index:2;pointer-events:none;border-radius:50%;opacity:0;
+    background:radial-gradient(closest-side,rgba(240,244,245,.55),rgba(240,244,245,.25) 55%,rgba(240,244,245,0));
+    animation:fogFall linear infinite;
   }
-  .leaf svg{width:100%;height:100%}
-  @keyframes fall{to{transform:translate(70px,115vh) rotate(420deg)}}
+  @keyframes fogFall{
+    0%{transform:translate(0,0);opacity:0}
+    15%{opacity:.85}
+    70%{opacity:.6}
+    100%{transform:translate(12vw,115vh);opacity:0}
+  }
 
   /* ---------- Layout ---------- */
   .stage{
@@ -112,6 +117,10 @@
     from{opacity:0;transform:translate3d(0,18px,0)}
     to{opacity:1;transform:translate3d(0,0,0)}
   }
+  .welcome-intro.await-camera .intro-title,
+  .welcome-intro.await-camera .intro-options{opacity:0!important;animation:none!important}
+  .welcome-intro.revealed .intro-title{animation:titleFloatIn 1.25s cubic-bezier(.2,.75,.25,1) 0s both}
+  .welcome-intro.revealed .intro-options{animation:optionsReveal .9s cubic-bezier(.2,.75,.25,1) .9s both}
   body.no-anim .welcome-intro .intro-title,
   body.no-anim .welcome-intro .intro-options{opacity:1;transform:none;filter:none;animation:none!important}
 
@@ -356,5 +365,25 @@ body.no-anim .scene-atmosphere .light-sweep{animation:none!important;opacity:0!i
 /* True real-time 3D scene: the village is rendered from geometry, not a flat image. */
 .scene{position:fixed;inset:0;z-index:0;overflow:hidden;background:linear-gradient(#b9c4bf 0%,#d8cdb7 48%,#9b9874 100%)}
 .village-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0}
-.vignette{z-index:1;background:linear-gradient(180deg,rgba(255,244,220,.08),transparent 38%,rgba(53,43,27,.08)),radial-gradient(ellipse at 50% 48%,transparent 58%,rgba(44,39,27,.13) 100%);}
+.vignette{z-index:1;background:linear-gradient(180deg,rgba(225,239,238,.04),transparent 42%,rgba(39,37,25,.07)),radial-gradient(ellipse at 50% 48%,transparent 64%,rgba(44,39,27,.10) 100%);}
 @media(max-width:720px){.stage{background:linear-gradient(90deg,rgba(245,238,209,.12),transparent)}}
+
+/* phones: nothing gets cut off; the whole page scrolls inside .stage */
+@media (max-width:720px){
+  .stage{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;overflow-x:hidden;overflow-y:auto;
+    padding:calc(16px + env(safe-area-inset-top,0px)) 12px calc(24px + env(safe-area-inset-bottom,0px))}
+  .stage > *{flex-shrink:0;margin-top:auto;margin-bottom:auto}
+  .panel,.panel.game-panel{max-width:100%;max-height:none;overflow:visible;padding:22px 16px 20px}
+  .hint{display:none}
+}
+
+/* Mobile portrait intro: name reveals after the camera sweep, coin options follow. */
+@keyframes introName{from{opacity:0;transform:translateY(12px);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+@keyframes introBtns{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.intro-on:not(.intro-done) .coin-row,.intro-on:not(.intro-done) .coin-btns{opacity:0}
+.intro-on.intro-done .coin-row{animation:introName .8s ease forwards}
+.intro-on.intro-done .coin-btns{opacity:0;animation:introBtns .7s ease .9s forwards}
+@media (prefers-reduced-motion:reduce){
+  .intro-on .coin-row,.intro-on .coin-btns{animation:none!important;opacity:1!important}
+}
+body.no-anim .intro-on .coin-row,body.no-anim .intro-on .coin-btns{animation:none!important;opacity:1!important}

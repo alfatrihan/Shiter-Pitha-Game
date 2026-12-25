@@ -49,10 +49,9 @@ const verdictHTML = v => {
 };
 
 const MENU = [
-  {key:'play',     label:'খেলা শুরু করুন', ic:'play'},
-  {key:'help',     label:'কীভাবে খেলবেন',  ic:'help'},
-  {key:'settings', label:'সেটিংস',         ic:'settings'},
-  {key:'exit',     label:'বের হোন',         ic:'exit'}
+  {key:'play',   label:'খেলা শুরু করুন',  ic:'play'},
+  {key:'resume', label:'আগের খেলা',       ic:'trophy'},
+  {key:'help',   label:'কীভাবে খেলবেন',   ic:'help'}
 ];
 
 let state = { screen:'welcome', total:0, kCount:0, gCount:0, players:[], round:1 };
@@ -63,17 +62,57 @@ function panel(html, extra=''){ return `<section class="panel ${extra}">${html}<
 
 function render(){
   const map = {
-    welcome:renderWelcome, help:renderHelp, settings:renderSettings, bye:renderBye,
+    welcome:renderWelcome, help:renderHelp, settings:renderSettings, bye:renderBye, noSave:renderNoSave,
     setupCount:renderSetupCount, setupRoles:renderSetupRoles, setupNames:renderSetupNames,
     roundRoles:renderRoundRoles, distribution:renderDistribution, results:renderResults
   };
   (map[state.screen]||renderWelcome)();
+  saveGame();
+}
+
+/* ---------- Saved game (so "আগের খেলা" can resume) ---------- */
+const SAVE_KEY = 'shiterPithaSave';
+const IN_GAME = ['setupCount','setupRoles','setupNames','roundRoles','distribution','results'];
+function saveGame(){
+  try{
+    if(IN_GAME.includes(state.screen) && state.players.length){
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    }
+  }catch(e){ /* storage blocked: game still works, just can't resume */ }
+}
+function loadGame(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
+    if(saved && saved.players && saved.players.length){
+      state = saved; state.screen = IN_GAME.includes(saved.screen) ? saved.screen : 'roundRoles';
+      render(); return true;
+    }
+  }catch(e){}
+  return false;
+}
+function renderNoSave(){
+  app.innerHTML = panel(`
+    <h2>${icon('trophy')} আগের খেলা</h2>
+    <p style="text-align:center">এখনো কোনো খেলা সেভ হয়নি। নতুন খেলা শুরু করুন।</p>
+    <button class="btn" id="back">${icon('home')} মেনুতে ফিরে যাই</button>
+  `);
+  document.getElementById('back').onclick=()=>{ state.screen='welcome'; render(); };
 }
 
 /* ---------- Menu ---------- */
+// Welcome reveal: hidden while the camera orbit runs, then title and menu appear in order.
+let welcomeRevealed = false;
+function revealWelcome(){
+  welcomeRevealed = true;
+  const w = document.querySelector('.welcome-intro');
+  if(w){ w.classList.remove('await-camera'); w.classList.add('revealed'); }
+}
+document.addEventListener('camera-intro-done', revealWelcome);
+
 function renderWelcome(){
+  const waiting = !welcomeRevealed;
   app.innerHTML = `
-    <div class="welcome welcome-intro" style="width:100%;max-width:440px">
+    <div class="welcome welcome-intro ${waiting?'await-camera':'revealed'}" style="width:100%;max-width:440px">
       <div class="logo intro-title">
         <span class="l1">শীতের</span>
         <span class="l2">পিঠা ${icon('pitha')}</span>
@@ -89,6 +128,7 @@ function renderWelcome(){
     btn.onmouseenter = ()=>{ menuIdx = +btn.dataset.i; refreshMenuSel(); };
     btn.onclick = ()=> activateMenu(+btn.dataset.i);
   });
+  if(waiting) setTimeout(revealWelcome, 8000); // safety net if the 3D scene never starts
 }
 
 function refreshMenuSel(){
@@ -99,8 +139,7 @@ function activateMenu(i){
   const key = MENU[i].key;
   if(key==='play') state.screen='setupCount';
   else if(key==='help') state.screen='help';
-  else if(key==='settings') state.screen='settings';
-  else if(key==='exit') state.screen='bye';
+  else if(key==='resume'){ if(loadGame()) return; state.screen='noSave'; }
   render();
 }
 
@@ -261,6 +300,16 @@ function renderRoundRoles(){
 
 function renderDistribution(){
   const target = state.players.filter(p=>p.role==='grandchild'||p.role==='kidnapper');
+  // Mobile portrait: camera sweeps in first, then names reveal, then coin options appear. Runs once per round.
+  const firstShow = state.introRound !== state.round;
+  const introCls = firstShow ? ' intro-on' : '';
+  // Names and options stay hidden until the camera has finished its arc (or immediately if there is no camera motion).
+  const revealIntro = ()=>{ const el=document.querySelector('.panel.intro-on'); if(el) el.classList.add('intro-done'); };
+  if(firstShow){
+    state.introRound = state.round;
+    if(window.playCameraIntro) window.playCameraIntro(5200).then(revealIntro);
+    else Promise.resolve().then(revealIntro);
+  }
   const rows = target.map(p=>`
     <div class="coin-row">
       <span style="font-weight:600">${p.name}</span>
@@ -275,7 +324,7 @@ function renderDistribution(){
     <p class="muted" style="text-align:center">পুলিশের কথা শুনে দাদি ঠিক করুন কাকে পিঠা, কাকে বিষ দেবেন। মনে রাখবেন, পুলিশ মিথ্যাও বলতে পারে।</p>
     ${rows}
     <button class="btn" id="b6" ${allSet?'':'disabled'}>${icon('target')} ফলাফল দেখুন</button>
-  `, 'game-panel');
+  `, 'game-panel'+introCls);
   document.querySelectorAll('.coin-btn').forEach(btn=>{
     btn.onclick = e=>{
       const id=parseInt(e.currentTarget.dataset.id,10);
@@ -342,22 +391,22 @@ function renderResults(){
   document.getElementById('home').onclick=()=>{ state.screen='welcome'; render(); };
 }
 
-/* ---------- Decorative falling leaves ---------- */
-(function spawnLeaves(){
-  const tones = ['#8fc46a','#d9913a','#c9a25a'];
-  for(let i=0;i<9;i++){
+/* ---------- Winter fog drifting down ---------- */
+(function spawnFog(){
+  for(let i=0;i<14;i++){
     const el = document.createElement('div');
-    el.className = 'leaf';
-    el.innerHTML = ICON.leaf;
-    el.style.color = tones[i%tones.length];
-    el.style.left = (Math.random()*100)+'vw';
-    el.style.animationDuration = (9+Math.random()*7)+'s';
-    el.style.animationDelay = (-Math.random()*12)+'s';
+    el.className = 'fog-puff';
+    const w = 45+Math.random()*45, t = 16+Math.random()*14;
+    el.style.width = w+'vmax';
+    el.style.height = (w*.38)+'vmax';
+    el.style.left = (Math.random()*120-40)+'vw';
+    el.style.animationDuration = t+'s';
+    el.style.animationDelay = (-Math.random()*t)+'s';
     document.body.appendChild(el);
   }
 })();
 
-document.getElementById('hint-enter').innerHTML = ICON.enter;
+// keyboard hint pill removed from the layout
 render();
 
 /* Subtle pointer parallax: foreground atmosphere and the background shift at different perceived depths. */
