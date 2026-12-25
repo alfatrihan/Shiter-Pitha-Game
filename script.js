@@ -19,6 +19,7 @@ const ICON = {
   target:   SVG('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'),
   trophy:   SVG('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/>'),
   plus:     SVG('<path d="M12 5v14M5 12h14"/>'),
+  minus:    SVG('<path d="M5 12h14"/>'),
   leaf:     SVG('<path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14z"/><path d="M5 19L13 11"/>'),
   enter:    SVG('<path d="M20 6v6H6"/><path d="M10 9l-4 3 4 3"/>'),
   settings: SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'),
@@ -26,7 +27,12 @@ const ICON = {
   help:     SVG('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><circle cx="12" cy="17.5" r=".8" fill="currentColor"/>'),
   exit:     SVG('<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/>'),
   home:     SVG('<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>'),
-  back:     SVG('<path d="M15 6l-6 6 6 6"/>')
+  back:     SVG('<path d="M15 6l-6 6 6 6"/>'),
+  dots:     SVG('<circle cx="12" cy="5" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="19" r="1.7" fill="currentColor"/>'),
+  pause:    SVG('<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>'),
+  info:     SVG('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'),
+  save:     SVG('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>'),
+  trash:    SVG('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>')
 };
 const icon = (name, cls='') => `<span class="ico ${cls}">${ICON[name]||''}</span>`;
 
@@ -35,6 +41,7 @@ const BN_DIGITS = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
 const bn = v => String(v).replace(/[0-9]/g, d=>BN_DIGITS[+d]).replace(/-/g,'−');
 const toEn = s => String(s).replace(/[০-৯]/g, d=>BN_DIGITS.indexOf(d)).replace(/[^0-9]/g,'');
 const readNum = id => parseInt(toEn(document.getElementById(id).value),10);
+const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const ROLE_LABEL = {
   nani:'দাদি', police:'পুলিশ', doctor:'হাতুড়ে ডাক্তার',
@@ -55,50 +62,156 @@ const MENU = [
   {key:'help',   label:'কীভাবে খেলবেন',   ic:'help'}
 ];
 
-let state = { screen:'welcome', total:0, kCount:0, gCount:0, players:[], round:1 };
+function freshState(){ return { screen:'welcome', total:0, kCount:0, hasDoctor:false, players:[], round:1 }; }
+let state = freshState();
 let menuIdx = 0;
 const app = document.getElementById('app');
 
 function panel(html, extra=''){ return `<section class="panel ${extra}">${html}</section>`; }
 
+let menuOpen = false;
 function render(){
+  menuOpen = false;
   const map = {
-    welcome:renderWelcome, help:renderHelp, settings:renderSettings, bye:renderBye, noSave:renderNoSave,
-    setupCount:renderSetupCount, setupRoles:renderSetupRoles, setupNames:renderSetupNames,
+    welcome:renderWelcome, help:renderHelp, settings:renderSettings, bye:renderBye, noSave:renderSaves, saves:renderSaves,
+    saveName:renderSaveName, exitConfirm:renderExitConfirm,
+    setupCount:renderSetupCount, setupRoles:renderSetupRoles, setupNames:renderSetupNames, setupReady:renderSetupReady,
+    character:renderCharacter,
     roundRoles:renderRoundRoles, distribution:renderDistribution, results:renderResults
   };
+  removeBackFab();
   (map[state.screen]||renderWelcome)();
   saveGame();
+  wireGameMenu();
   syncHomeButton();
 }
 
-/* ---------- Saved game (so "আগের খেলা" can resume) ---------- */
-const SAVE_KEY = 'shiterPithaSave';
-const IN_GAME = ['setupCount','setupRoles','setupNames','roundRoles','distribution','results'];
-function saveGame(){
-  try{
-    if(IN_GAME.includes(state.screen) && state.players.length){
-      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-    }
-  }catch(e){ /* storage blocked: game still works, just can't resume */ }
+/* ---------- Saves: manual, named or time-named, from the বের হও menu ---------- */
+// Nothing is saved automatically. The player saves when leaving with বের হও > সেভ করে বের হও.
+const SAVES_KEY = 'shiterPithaSaves';
+const SAVE_LIMIT = 30;
+const OVERLAYS = ['exitConfirm','saveName'];
+const BN_MONTHS = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+function saveGame(){ /* auto-save is off: see saveNow() */ }
+function autoName(d){
+  const hh = String(d.getHours()).padStart(2,'0'), mm = String(d.getMinutes()).padStart(2,'0');
+  return `${bn(d.getDate())} ${BN_MONTHS[d.getMonth()]} ${bn(d.getFullYear())}, ${bn(hh)}:${bn(mm)}`;
 }
-function loadGame(){
-  try{
-    const saved = JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
-    if(saved && saved.players && saved.players.length){
-      state = saved; state.screen = IN_GAME.includes(saved.screen) ? saved.screen : 'roundRoles';
-      render(); return true;
-    }
-  }catch(e){}
-  return false;
+function readSaves(){
+  try{ const list = JSON.parse(localStorage.getItem(SAVES_KEY)||'[]'); return Array.isArray(list) ? list : []; }
+  catch(e){ return []; }
 }
-function renderNoSave(){
-  app.innerHTML = panel(`
-    <h2>${icon('trophy')} আগের খেলা</h2>
-    <p style="text-align:center">এখনো কোনো খেলা সেভ হয়নি। নতুন খেলা শুরু করুন।</p>
-    <button class="btn" id="back">${icon('home')} মেনুতে ফিরে যাই</button>
-  `);
-  document.getElementById('back').onclick=()=>{ state.screen='welcome'; render(); };
+function writeSaves(list){
+  try{ localStorage.setItem(SAVES_KEY, JSON.stringify(list.slice(0,SAVE_LIMIT))); return true; }
+  catch(e){ return false; } // storage blocked: the game still works, saving just does nothing
+}
+function saveNow(name){
+  const now = new Date();
+  const snap = {};
+  ['total','kCount','hasDoctor','players','round','introRound'].forEach(k=>{ snap[k] = state[k]; });
+  snap.screen = state.returnTo || 'roundRoles';
+  const entry = { id: Date.now(), name: (name||'').trim() || autoName(now), savedAt: now.getTime(), round: state.round, state: snap };
+  writeSaves([entry, ...readSaves()]);
+}
+function resumeSave(id){
+  const e = readSaves().find(x=>x.id===id);
+  if(!e) return;
+  state = Object.assign(freshState(), e.state, { pick:null, returnTo:null, afterSave:null });
+  render();
+}
+function openOverlay(name){
+  if(!OVERLAYS.includes(state.screen)) state.returnTo = state.screen;
+  state.screen = name;
+  render();
+}
+function resumeCurrent(){ state.screen = state.returnTo || 'roundRoles'; render(); }
+
+/* ---------- Saves list (আগের খেলা) ---------- */
+function renderSaves(){
+  const list = readSaves();
+  const rows = list.length ? list.map(e=>`
+    <div class="save-row">
+      <div class="save-info"><b>${esc(e.name)}</b><span class="muted">রাউন্ড ${bn(e.round)} · ${esc(autoName(new Date(e.savedAt)))}</span></div>
+      <div class="save-actions">
+        <button type="button" class="btn save-open" data-id="${e.id}">${icon('play')} খুলুন</button>
+        <button type="button" class="save-del" data-del="${e.id}" aria-label="মুছুন">${icon('trash')}</button>
+      </div>
+    </div>`).join('') : `<p style="text-align:center">এখনো কোনো খেলা সেভ হয়নি।</p>`;
+  app.innerHTML = `<section class="panel game-panel setup-panel" data-back="welcome">
+    <div class="setup-scroll">
+      <h2>${icon('trophy')} আগের খেলা</h2>
+      <div class="save-list">${rows}</div>
+    </div>
+  </section>`;
+  document.querySelectorAll('.save-open').forEach(b=>{ b.onclick = ()=>resumeSave(+b.dataset.id); });
+  document.querySelectorAll('.save-del').forEach(b=>{
+    b.onclick = ()=>{ writeSaves(readSaves().filter(x=>x.id!==+b.dataset.del)); renderSaves(); };
+  });
+  wireBack();
+}
+
+/* ---------- Save name and exit choices ---------- */
+function renderSaveName(){
+  app.innerHTML = roundCard(`
+    <h2>${icon('save')} খেলা সেভ করুন</h2>
+    <label for="saveNameInput">নাম লিখুন (ঐচ্ছিক)</label>
+    <input type="text" id="saveNameInput" maxlength="40" placeholder="${esc(autoName(new Date()))}">
+    <p class="muted">নাম না লিখলে সময় অনুযায়ী সেভ হবে।</p>
+  `, `
+    <button class="btn" id="doSave">${icon('save')} সেভ করুন</button>
+  `, 'exitConfirm');
+  document.getElementById('doSave').onclick = ()=>{
+    saveNow(document.getElementById('saveNameInput').value);
+    state.screen = state.afterSave || 'welcome';
+    render();
+  };
+  wireBack();
+}
+
+function renderExitConfirm(){
+  app.innerHTML = roundCard(`
+    <h2>${icon('exit')} বের হতে চান?</h2>
+    <p class="muted" style="text-align:center">সেভ না করলে এই খেলা হারিয়ে যাবে।</p>
+  `, `
+    <button class="btn" id="xSave">${icon('save')} সেভ করে বের হও</button>
+    <button class="btn ghost" id="xNo">সেভ না করে বের হও</button>
+    <button class="btn ghost" id="xStay">${icon('play')} না, খেলায় ফিরি</button>
+  `, state.returnTo);
+  document.getElementById('xSave').onclick = ()=>{ state.afterSave='bye'; state.screen='saveName'; render(); };
+  document.getElementById('xNo').onclick = ()=>{ state.screen='bye'; render(); };
+  document.getElementById('xStay').onclick = resumeCurrent;
+  wireBack();
+}
+
+/* ---------- Game menu (three dots, top-right, inside the card) ---------- */
+const GAME_SCREENS = ['roundRoles','distribution','character','results'];
+function wireGameMenu(){
+  document.querySelectorAll('.game-menu-btn, .game-menu').forEach(e=>e.remove());
+  if(!GAME_SCREENS.includes(state.screen)) return;
+  const sec = app.querySelector('section');
+  if(!sec) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'game-menu-btn';
+  b.setAttribute('aria-label', 'মেনু');
+  b.innerHTML = icon('dots');
+  b.onclick = ()=>{ menuOpen = !menuOpen; wireGameMenu(); };
+  sec.appendChild(b);
+  if(menuOpen){
+    const m = document.createElement('div');
+    m.className = 'game-menu';
+    m.innerHTML = `
+      <button type="button" class="game-menu-item" data-k="exit">${icon('exit')} বের হও</button>
+      <button type="button" class="game-menu-item" data-k="placeholder">কেউ বের হবে</button>`;
+    m.querySelectorAll('button').forEach(x=>{
+      x.onclick = ()=>{
+        menuOpen = false;
+        if(x.dataset.k === 'exit') openOverlay('exitConfirm');
+        else wireGameMenu(); // placeholder: closes the menu, no action yet
+      };
+    });
+    sec.appendChild(m);
+  }
 }
 
 /* ---------- Menu ---------- */
@@ -139,9 +252,9 @@ function refreshMenuSel(){
 
 function activateMenu(i){
   const key = MENU[i].key;
-  if(key==='play') state.screen='setupCount';
+  if(key==='play'){ state = freshState(); state.screen='setupCount'; }
   else if(key==='help') state.screen='help';
-  else if(key==='resume'){ if(loadGame()) return; state.screen='noSave'; }
+  else if(key==='resume'){ state.screen='saves'; }
   render();
 }
 
@@ -194,163 +307,354 @@ function renderBye(){
 }
 
 /* ---------- Game setup ---------- */
+// Setup flow: count -> roles -> names -> ready -> round 1.
+// Dadi and Police are always 1 each. Doctor is optional. Kidnappers are chosen; grandchildren are automatic.
+const MIN_PLAYERS = 4;
+const FIXED_ROLES = 2;                       // দাদি + পুলিশ, সবসময় ১ জন করে
+const doctorCount = () => state.hasDoctor ? 1 : 0;
+const canHaveDoctor = () => state.total >= MIN_PLAYERS + 1;
+const grandchildCount = () => state.total - FIXED_ROLES - doctorCount() - state.kCount;
+const kidnapperMax = () => state.total - FIXED_ROLES - doctorCount() - 1; // অন্তত ১ জন নাতি-নাতনি থাকবে
+const DEFAULT_NAME = i => `খেলোয়াড় ${bn(i+1)}`;
+
+// Keep the role numbers valid whenever the total or the doctor option changes.
+function clampRoles(){
+  if(!canHaveDoctor()) state.hasDoctor = false;
+  const pool = state.total - FIXED_ROLES - doctorCount();
+  if(!state.kCount) state.kCount = Math.max(1, Math.floor(pool/3));
+  state.kCount = Math.min(Math.max(1, state.kCount), Math.max(1, kidnapperMax()));
+}
+
+function ensurePlayers(){
+  if(state.players.length !== state.total){
+    state.players = Array.from({length:state.total},(_,i)=>({id:i,name:DEFAULT_NAME(i),role:null,coin:null,total:0,verdict:null,roundScore:0}));
+  }
+}
+
+function stepDots(step){
+  return `<div class="steps" aria-label="ধাপ">${[1,2,3].map(n=>`<span class="step ${n<=step?'on':''}">${bn(n)}</span>`).join('<span class="step-line"></span>')}</div>`;
+}
+
+// One fixed-size card for every setup step. Only the middle part scrolls, so the dashed border stays put.
+/* ---------- Back button: a small round icon, fixed at the top-left corner of the screen ----------
+   Each card carries data-back="<screen>". wireBack() reads it and places the button above the card. */
+function removeBackFab(){ document.querySelectorAll('.back-fab').forEach(b=>b.remove()); }
+function wireBack(){
+  removeBackFab();
+  const sec = app.querySelector('section[data-back]');
+  const to = sec && sec.dataset.back;
+  if(!to) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'back-fab';
+  b.setAttribute('aria-label', 'আগের ধাপে');
+  b.innerHTML = icon('back');
+  b.onclick = ()=>{ state.screen = to; render(); };
+  sec.appendChild(b); // inside the card, below the dashed border, so it never touches the border
+}
+
+// Re-draw the current card but keep the scroll position, so tapping a name does not jump to the top.
+function rerender(fn){
+  const sc = document.querySelector('.setup-scroll');
+  const y = sc ? sc.scrollTop : 0;
+  fn();
+  const n = document.querySelector('.setup-scroll');
+  if(n) n.scrollTop = y;
+  wireGameMenu();
+}
+
+// One fixed-size card for every setup step. Only the middle part scrolls, so the dashed border stays put.
+function setupCard(step, body, foot, backTo){
+  return `<section class="panel game-panel setup-panel" data-back="${backTo||''}">
+    <div class="setup-scroll">
+      ${stepDots(step)}
+      <h2>খেলার সেটআপ প্রস্তুত করুন</h2>
+      ${body}
+    </div>
+    <div class="setup-foot">${foot}</div>
+  </section>`;
+}
+
 function renderSetupCount(){
-  app.innerHTML = panel(`
-    <h2>কতজন খেলবেন?</h2>
-    <label>মোট খেলোয়াড় সংখ্যা</label>
+  app.innerHTML = setupCard(1, `
+    <label for="totalInput">কতজন খেলা শুরু করতে চাও?</label>
     <input type="text" inputmode="numeric" id="totalInput" value="${state.total?bn(state.total):''}" placeholder="যেমনঃ ১২">
-    <p class="muted" style="margin-top:6px">দাদি, পুলিশ ও হাতুড়ে ডাক্তার — এই ৩ জন সবসময় আলাদা থাকবে।</p>
     <div id="err" class="error"></div>
-    <button class="btn" id="b2">${icon('play')} পরবর্তী</button>
+  `, `
+    <button class="btn" id="next">${icon('play')} পরবর্তী</button>
     <button class="btn ghost" id="home">${icon('home')} মূল মেনুতে</button>
-  `, 'game-panel');
-  document.getElementById('b2').onclick=()=>{
+  `);
+  document.getElementById('next').onclick=()=>{
     const v = readNum('totalInput');
-    if(!v || v<4){ document.getElementById('err').textContent='কমপক্ষে ৪ জন খেলোয়াড় দরকার।'; return; }
-    state.total=v; state.screen='setupRoles'; render();
+    if(!v || v < MIN_PLAYERS){
+      document.getElementById('err').textContent = `কমপক্ষে ${bn(MIN_PLAYERS)} জন খেলোয়াড় দরকার।`;
+      return;
+    }
+    state.total = v;
+    state.screen = 'setupRoles'; render();
   };
   document.getElementById('home').onclick=()=>{ state.screen='welcome'; render(); };
 }
 
-// A fixed "মেনুতে ফিরুন" button, always visible on top of every game screen (phone and PC).
-// Any older in-panel home buttons are removed so there is only one.
-// The floating back button has been removed; screens keep their own buttons.
+function renderSetupRoles(){
+  clampRoles();
+  const g = grandchildCount();
+  const docOk = canHaveDoctor();
+  const minusOff = state.kCount <= 1;
+  const plusOff = state.kCount >= kidnapperMax();
+  app.innerHTML = setupCard(2, `
+    <div class="role-list">
+      <div class="role-row locked">
+        <span class="rname">${icon('nani')} দাদি</span><span class="rval">${bn(1)} জন</span>
+      </div>
+      <div class="role-row locked">
+        <span class="rname">${icon('police')} পুলিশ</span><span class="rval">${bn(1)} জন</span>
+      </div>
+      <div class="role-row">
+        <label class="rname rlabel">
+          <input type="checkbox" id="docToggle" ${state.hasDoctor?'checked':''} ${docOk?'':'disabled'}>
+          ${icon('doctor')} হাতুড়ে ডাক্তার
+        </label>
+        <span class="rval">${state.hasDoctor?bn(1)+' জন':'নেই'}</span>
+      </div>
+      <div class="role-row">
+        <span class="rname">${icon('kidnap')} ছেলেধরা</span>
+        <div class="stepper">
+          <button type="button" id="kMinus" ${minusOff?'disabled':''} aria-label="কমান">${icon('minus')}</button>
+          <span class="val">${bn(state.kCount)}</span>
+          <button type="button" id="kPlus" ${plusOff?'disabled':''} aria-label="বাড়ান">${icon('plus')}</button>
+        </div>
+      </div>
+      <div class="role-row auto">
+        <span class="rname">${icon('child')} নাতি-নাতনি (আসল)</span>
+        <span class="rval">${bn(g)} জন <span class="tag">স্বয়ংক্রিয়</span></span>
+      </div>
+    </div>
+    ${docOk ? '' : `<p class="muted" style="margin-top:10px">হাতুড়ে ডাক্তার রাখতে কমপক্ষে ${bn(MIN_PLAYERS+1)} জন লাগবে।</p>`}
+  `, `
+    <button class="btn" id="next">${icon('play')} পরবর্তী</button>
+  `, 'setupCount');
+  const dt = document.getElementById('docToggle');
+  if(dt) dt.onchange = e=>{ state.hasDoctor = e.target.checked; rerender(renderSetupRoles); };
+  document.getElementById('kMinus').onclick = ()=>{ state.kCount--; rerender(renderSetupRoles); };
+  document.getElementById('kPlus').onclick  = ()=>{ state.kCount++; rerender(renderSetupRoles); };
+  document.getElementById('next').onclick = ()=>{
+    clampRoles();
+    if(grandchildCount() < 1) return;
+    ensurePlayers();
+    state.screen = 'setupNames'; render();
+  };
+  wireBack();
+}
+
+function renderSetupNames(){
+  ensurePlayers();
+  const rows = state.players.map(p=>{
+    const custom = p.name === DEFAULT_NAME(p.id) ? '' : p.name;
+    return `
+    <div class="player-row">
+      <span class="pno">${bn(p.id+1)}</span>
+      <input type="text" data-id="${p.id}" class="nameInput" value="${esc(custom)}" placeholder="${esc(DEFAULT_NAME(p.id))}" maxlength="30">
+    </div>`;
+  }).join('');
+  app.innerHTML = setupCard(3, `<div class="name-list">${rows}</div>`, `
+    <button class="btn" id="save">${icon('safe')} সেভ করুন</button>
+  `, 'setupRoles');
+  document.querySelectorAll('.nameInput').forEach(inp=>{
+    inp.oninput = e=>{
+      const id = parseInt(e.target.dataset.id,10);
+      state.players[id].name = e.target.value.trim() || DEFAULT_NAME(id);
+    };
+  });
+  document.getElementById('save').onclick = ()=>{ state.screen='setupReady'; render(); };
+  wireBack();
+}
+
+function renderSetupReady(){
+  ensurePlayers();
+  const rows = [
+    ['মোট খেলোয়াড়', bn(state.total)],
+    ['দাদি', bn(1)],
+    ['পুলিশ', bn(1)],
+    ['হাতুড়ে ডাক্তার', state.hasDoctor ? bn(1) : 'নেই'],
+    ['ছেলেধরা', bn(state.kCount)],
+    ['নাতি-নাতনি', bn(grandchildCount())]
+  ].map(([k,v])=>`<div class="role-row"><span class="rname">${k}</span><span class="rval">${v}</span></div>`).join('');
+  app.innerHTML = `<section class="panel game-panel setup-panel" data-back="setupNames">
+    <div class="setup-scroll">
+      <h2>${icon('safe')} সেটআপ প্রস্তুত</h2>
+      <div class="role-list">${rows}</div>
+    </div>
+    <div class="setup-foot">
+      <button class="btn" id="startR">${icon('play')} রাউন্ড ১ শুরু করুন</button>
+    </div>
+  </section>`;
+  document.getElementById('startR').onclick = ()=>{ state.round = 1; state.pick = null; state.screen='roundRoles'; render(); };
+  wireBack();
+}
+
+// The home button is now a fixed element handled by CSS; these helpers are kept for the render loop.
 function addHomeButton(){ removeHomeButton(); }
 function removeHomeButton(){ const b=document.getElementById('home-fab'); if(b) b.remove(); }
 function syncHomeButton(){ removeHomeButton(); }
 
-function renderSetupRoles(){
-  saveGame();
-  const remaining = state.total-3;
-  app.innerHTML = panel(`
-    <h2>বাকি ${bn(remaining)} জনকে ভাগ করুন</h2>
-    <div class="badges">
-      <span class="badge">${icon('nani')} দাদি: ১</span>
-      <span class="badge">${icon('police')} পুলিশ: ১</span>
-      <span class="badge">${icon('doctor')} ডাক্তার: ১</span>
-    </div>
-    <label>কতজন ছেলেধরা (লুকানো)</label>
-    <input type="text" inputmode="numeric" id="kInput" value="${state.kCount?bn(state.kCount):''}">
-    <label>কতজন নাতি-নাতনি (আসল)</label>
-    <input type="text" inputmode="numeric" id="gInput" value="${state.gCount?bn(state.gCount):''}">
-    <div id="err2" class="error"></div>
-    <button class="btn" id="b3">${icon('play')} পরবর্তী</button>
-  `, 'game-panel');
-  document.getElementById('b3').onclick=()=>{
-    const k = readNum('kInput')||0;
-    const g = readNum('gInput')||0;
-    if(k+g !== remaining){
-      document.getElementById('err2').textContent = `যোগফল ${bn(remaining)} হতে হবে (এখন হয়েছে ${bn(k+g)})।`;
-      return;
-    }
-    state.kCount=k; state.gCount=g;
-    state.players = Array.from({length:state.total},(_,i)=>({id:i,name:`খেলোয়াড় ${bn(i+1)}`,role:null,coin:null,total:0,verdict:null,roundScore:0}));
-    state.screen='setupNames'; render();
-  };
-  addHomeButton();
+/* ---------- Game rounds ----------
+   (1) pick Dadi / Police / Doctor from the players
+   (2) দাদির পছন্দ: each remaining player gets পিঠা or বিষ (this is Dadi's guess, kept as is)
+   (3) আসল ক্যারেক্টার: the real character of each player (নাতি-নাতনি / ছেলেধরা), used to check Dadi's guess
+   Pitha count = grandchildren count, poison count = kidnappers count (both from setup). */
+const SPLIT_ROLES = ['grandchild','kidnapper'];
+const PICK_ROLES = ()=> ['nani','police', ...(state.hasDoctor ? ['doctor'] : [])];
+const holderOf = role => state.players.find(p=>p.role===role);
+const countRole = role => state.players.filter(p=>p.role===role).length;
+const targetKidnap = () => state.kCount;
+const targetGrand = () => grandchildCount();
+// Players who are not Dadi, Police or Doctor: they get a choice and, later, a real character.
+const restPlayers = () => state.players.filter(p=>!PICK_ROLES().includes(p.role));
+
+function roundCard(body, foot, backTo){
+  return `<section class="panel game-panel setup-panel" data-back="${backTo||''}">
+    <div class="setup-scroll">${body}</div>
+    <div class="setup-foot">${foot}</div>
+  </section>`;
 }
 
-function renderSetupNames(){
-  saveGame();
-  const rows = state.players.map(p=>`
-    <div class="player-row">
-      <input type="text" data-id="${p.id}" class="nameInput" value="${p.name}">
-    </div>`).join('');
-  app.innerHTML = panel(`
-    <h2>খেলোয়াড়দের নাম দিন</h2>
-    ${rows}
-    <button class="btn" id="b4">${icon('play')} টস শুরু করুন (রাউন্ড ১)</button>
-  `, 'game-panel');
-  document.querySelectorAll('.nameInput').forEach(inp=>{
-    inp.oninput = e=>{
-      const id = parseInt(e.target.dataset.id,10);
-      state.players.find(p=>p.id===id).name = e.target.value || `খেলোয়াড় ${bn(id+1)}`;
-    };
-  });
-  document.getElementById('b4').onclick=()=>{ state.screen='roundRoles'; render(); };
-  addHomeButton();
-}
-
-/* ---------- Game rounds ---------- */
-function roleCounts(){
-  const c={nani:0,police:0,doctor:0,grandchild:0,kidnapper:0};
-  state.players.forEach(p=>{ if(p.role) c[p.role]++; });
-  return c;
-}
-function requiredCounts(){
-  return {nani:1,police:1,doctor:1,grandchild:state.gCount,kidnapper:state.kCount};
-}
-
+/* Step 1: Dadi, Police, optional Doctor */
 function renderRoundRoles(){
   saveGame();
-  const req = requiredCounts(), cur = roleCounts();
-  const rows = state.players.map(p=>`
-    <div class="player-row">
-      <span>${p.name}</span>
-      <select data-id="${p.id}" class="roleSelect">
-        <option value="">— বেছে নিন —</option>
-        ${Object.keys(ROLE_LABEL).map(r=>`<option value="${r}" ${p.role===r?'selected':''}>${ROLE_LABEL[r]}</option>`).join('')}
-      </select>
-    </div>`).join('');
-  const matchText = Object.keys(req).map(r=>`${ROLE_LABEL[r].split(' ')[0]}: ${bn(cur[r])}/${bn(req[r])}`).join(' · ');
-  const allMatch = Object.keys(req).every(r=>cur[r]===req[r]);
-  app.innerHTML = panel(`
+  // Real characters are set later in the round; clear them when coming back to this step.
+  state.players.forEach(p=>{ if(SPLIT_ROLES.includes(p.role)) p.role = null; });
+  const LABEL = {nani:['দাদি','nani'], police:['পুলিশ','police'], doctor:['হাতুড়ে ডাক্তার','doctor']};
+  const cards = PICK_ROLES().map(r=>{
+    const h = holderOf(r);
+    return `<button type="button" class="pick-card ${state.pick===r?'open':''} ${h?'done':''}" data-role="${r}">
+      <span class="rname">${icon(LABEL[r][1])} ${LABEL[r][0]}</span>
+      <span class="rval">${h ? esc(h.name) : 'বাছুন'}</span>
+    </button>`;
+  }).join('');
+  let list = '';
+  if(state.pick){
+    const cands = state.players.filter(p=>!p.role || p.role===state.pick);
+    list = `<div class="cand-list">${cands.map(p=>`<button type="button" class="cand ${p.role===state.pick?'on':''}" data-id="${p.id}">${esc(p.name)}</button>`).join('')}</div>`;
+  }
+  const ready = PICK_ROLES().every(r=>holderOf(r));
+  app.innerHTML = roundCard(`
     <h2>রাউন্ড ${bn(state.round)} — আসল ভূমিকা</h2>
-    <p class="muted" style="text-align:center">কাগজে টস করার পর কে কী পেয়েছে এখানে বসান।</p>
-    ${rows}
-    <p class="muted" style="text-align:center">${matchText}</p>
-    <button class="btn" id="b5" ${allMatch?'':'disabled'}>${icon('pitha')} পরবর্তী: পিঠা/বিষ বণ্টন</button>
-  `, 'game-panel');
-  document.querySelectorAll('.roleSelect').forEach(sel=>{
-    sel.onchange = e=>{
-      const id=parseInt(e.target.dataset.id,10);
-      state.players.find(p=>p.id===id).role = e.target.value || null;
-      renderRoundRoles();
+    <div class="pick-list">${cards}</div>
+    ${list}
+  `, `
+    <button class="btn" id="next1" ${ready?'':'disabled'}>${icon('play')} পরবর্তী</button>
+  `, null);
+  document.querySelectorAll('.pick-card').forEach(b=>{
+    b.onclick = ()=>{ const r=b.dataset.role; state.pick = state.pick===r ? null : r; rerender(renderRoundRoles); };
+  });
+  document.querySelectorAll('.cand').forEach(b=>{
+    b.onclick = ()=>{
+      const p = state.players[+b.dataset.id];
+      p.role = (p.role===state.pick) ? null : state.pick;
+      state.players.forEach(x=>{ if(!PICK_ROLES().includes(x.role)) x.coin = null; });
+      state.pick = null;
+      rerender(renderRoundRoles);
     };
   });
-  const b5 = document.getElementById('b5');
-  if(b5) b5.onclick=()=>{ if(allMatch){ state.screen='distribution'; render(); } };
-  addHomeButton();
+  document.getElementById('next1').onclick = ()=>{ if(ready){ state.screen='distribution'; render(); } };
+  wireBack();
 }
 
+/* Step 2: দাদির পছন্দ. Each person gets পিঠা or বিষ. Choosing one blocks the other; click again to undo. */
 function renderDistribution(){
   saveGame();
-  const target = state.players.filter(p=>p.role==='grandchild'||p.role==='kidnapper');
-  // Mobile portrait: camera sweeps in first, then names reveal, then coin options appear. Runs once per round.
-  const firstShow = state.introRound !== state.round;
-  const introCls = firstShow ? ' intro-on' : '';
-  // Names and options stay hidden until the camera has finished its arc (or immediately if there is no camera motion).
-  const revealIntro = ()=>{ const el=document.querySelector('.panel.intro-on'); if(el) el.classList.add('intro-done'); };
-  if(firstShow){
-    state.introRound = state.round;
-    if(window.playCameraIntro) window.playCameraIntro(5200).then(revealIntro);
-    else Promise.resolve().then(revealIntro);
-  }
-  const rows = target.map(p=>`
+  const target = restPlayers();
+  const G = targetGrand(), K = targetKidnap();
+  const pitha = target.filter(p=>p.coin==='pitha').length;
+  const poison = target.filter(p=>p.coin==='poison').length;
+  const rows = target.map(p=>{
+    const hasP = p.coin==='pitha', hasB = p.coin==='poison';
+    return `
     <div class="coin-row">
-      <span style="font-weight:600">${p.name}</span>
+      <span style="font-weight:600">${esc(p.name)}</span>
       <div class="coin-btns">
-        <button type="button" class="coin-btn pitha ${p.coin==='pitha'?'selected':''}" data-id="${p.id}" data-coin="pitha">${icon('pitha')} পিঠা</button>
-        <button type="button" class="coin-btn poison ${p.coin==='poison'?'selected':''}" data-id="${p.id}" data-coin="poison">${icon('poison')} বিষ</button>
+        <button type="button" class="coin-btn pitha ${hasP?'selected':''}" data-id="${p.id}" data-coin="pitha"
+          ${hasB || (!hasP && pitha>=G) ? 'disabled' : ''}>${icon('pitha')} পিঠা</button>
+        <button type="button" class="coin-btn poison ${hasB?'selected':''}" data-id="${p.id}" data-coin="poison"
+          ${hasP || (!hasB && poison>=K) ? 'disabled' : ''}>${icon('poison')} বিষ</button>
       </div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
   const allSet = target.length>0 && target.every(p=>p.coin);
-  app.innerHTML = panel(`
-    <h2>দাদির বণ্টন</h2>
-    <p class="muted" style="text-align:center">পুলিশের কথা শুনে দাদি ঠিক করুন কাকে পিঠা, কাকে বিষ দেবেন। মনে রাখবেন, পুলিশ মিথ্যাও বলতে পারে।</p>
-    ${rows}
-    <button class="btn" id="b6" ${allSet?'':'disabled'}>${icon('target')} ফলাফল দেখুন</button>
-  `, 'game-panel'+introCls);
+  app.innerHTML = `<section class="panel game-panel setup-panel" data-back="roundRoles">
+    <div class="setup-scroll">
+      <h2>দাদির পছন্দ</h2>
+      <p class="muted" style="text-align:center">পুলিশের কথা শুনে দাদি ঠিক করুন কাকে পিঠা, কাকে বিষ দেবেন।</p>
+      ${rows}
+    </div>
+    <div class="setup-foot">
+      <p class="muted count-line">পিঠা ${bn(pitha)}/${bn(G)} · বিষ ${bn(poison)}/${bn(K)}</p>
+      <button class="btn" id="next2" ${allSet?'':'disabled'}>${icon('play')} পরবর্তী</button>
+    </div>
+  </section>`;
   document.querySelectorAll('.coin-btn').forEach(btn=>{
-    btn.onclick = e=>{
-      const id=parseInt(e.currentTarget.dataset.id,10);
-      state.players.find(p=>p.id===id).coin = e.currentTarget.dataset.coin;
-      renderDistribution();
+    btn.onclick = ()=>{
+      const id=parseInt(btn.dataset.id,10);
+      const p = state.players.find(x=>x.id===id);
+      const want = btn.dataset.coin;
+      if(p.coin===want){ p.coin = null; }
+      else {
+        const cap = want==='pitha' ? targetGrand() : targetKidnap();
+        const used = restPlayers().filter(x=>x.coin===want).length;
+        if(used >= cap) return;
+        p.coin = want;
+      }
+      rerender(renderDistribution);
     };
   });
-  const b6 = document.getElementById('b6');
-  if(b6) b6.onclick=()=>{ if(allSet){ computeResults(); state.screen='results'; render(); } };
-  addHomeButton();
+  document.getElementById('next2').onclick = ()=>{ if(allSet){ state.screen='character'; render(); } };
+  wireBack();
+}
+
+/* Step 3: আসল ক্যারেক্টার. The real character of each player. Choosing one blocks the other; click again to undo.
+   Dadi's guess is compared with this only when the results are computed. */
+function renderCharacter(){
+  saveGame();
+  const target = restPlayers();
+  const K = targetKidnap(), G = targetGrand();
+  const kNow = countRole('kidnapper'), gNow = countRole('grandchild');
+  const allSet = target.length>0 && target.every(p=>SPLIT_ROLES.includes(p.role)) && kNow===K && gNow===G;
+  const rows = target.map(p=>{
+    const hasG = p.role==='grandchild', hasK = p.role==='kidnapper';
+    return `
+    <div class="coin-row">
+      <span style="font-weight:600">${esc(p.name)}</span>
+      <div class="coin-btns">
+        <button type="button" class="coin-btn grand ${hasG?'selected':''}" data-id="${p.id}" data-role="grandchild"
+          ${hasK || (!hasG && gNow>=G) ? 'disabled' : ''}>${icon('child')} নাতি-নাতনি</button>
+        <button type="button" class="coin-btn kid ${hasK?'selected':''}" data-id="${p.id}" data-role="kidnapper"
+          ${hasG || (!hasK && kNow>=K) ? 'disabled' : ''}>${icon('kidnap')} ছেলেধরা</button>
+      </div>
+    </div>`;
+  }).join('');
+  app.innerHTML = roundCard(`
+    <h2>আসল ক্যারেক্টার</h2>
+    ${rows}
+  `, `
+    <p class="muted count-line">নাতি-নাতনি ${bn(gNow)}/${bn(G)} · ছেলেধরা ${bn(kNow)}/${bn(K)}</p>
+    <button class="btn" id="next3" ${allSet?'':'disabled'}>${icon('target')} ফলাফল দেখুন</button>
+  `, 'distribution');
+  document.querySelectorAll('.coin-btn').forEach(b=>{
+    b.onclick = ()=>{
+      const p = state.players[+b.dataset.id];
+      const r = b.dataset.role;
+      if(p.role===r){ p.role = null; }
+      else {
+        const cap = r==='kidnapper' ? targetKidnap() : targetGrand();
+        if(countRole(r) >= cap) return;
+        p.role = r;
+      }
+      rerender(renderCharacter);
+    };
+  });
+  document.getElementById('next3').onclick = ()=>{ if(allSet){ computeResults(); state.screen='results'; render(); } };
+  wireBack();
 }
 
 function computeResults(){
@@ -387,11 +691,11 @@ function renderResults(){
   const sorted = [...state.players].sort((a,b)=>b.total-a.total);
   const rows = state.players.map(p=>`
     <tr>
-      <td>${p.name}</td><td>${roleHTML(p.role)}</td>
+      <td>${esc(p.name)}</td><td>${roleHTML(p.role)}</td>
       <td>${p.coin==='pitha'?icon('pitha'):p.coin==='poison'?icon('poison'):'-'}</td>
       <td>${verdictHTML(p.verdict)}</td><td>${p.roundScore>0?'+':''}${bn(p.roundScore||0)}</td>
     </tr>`).join('');
-  const board = sorted.map((p,i)=>`<tr><td>${bn(i+1)}</td><td>${p.name}</td><td>${roleHTML(p.role)}</td><td>${bn(p.total)}</td></tr>`).join('');
+  const board = sorted.map((p,i)=>`<tr><td>${bn(i+1)}</td><td>${esc(p.name)}</td><td>${roleHTML(p.role)}</td><td>${bn(p.total)}</td></tr>`).join('');
   app.innerHTML = panel(`
     <h2>রাউন্ড ${bn(state.round)} ফলাফল</h2>
     <table><tr><th>নাম</th><th>ভূমিকা</th><th>পেলো</th><th>ফল</th><th>পয়েন্ট</th></tr>${rows}</table>
@@ -403,7 +707,7 @@ function renderResults(){
   `, 'game-panel');
   document.getElementById('b7').onclick=()=>{
     state.players.forEach(p=>{ p.role=null; p.coin=null; p.roundScore=0; p.verdict=null; });
-    state.round++; state.screen='roundRoles'; render();
+    state.round++; state.pick = null; state.screen='roundRoles'; render();
   };
   document.getElementById('home').onclick=()=>{ state.screen='welcome'; render(); };
 }

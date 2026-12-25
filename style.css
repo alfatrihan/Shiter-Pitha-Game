@@ -408,3 +408,132 @@ body.no-anim .intro-on .coin-row,body.no-anim .intro-on .coin-btns{animation:non
 @media (max-width:720px) and (orientation:portrait){
   #app > section.panel{padding-top:calc(env(safe-area-inset-top,0px) + 70px) !important;padding-left:34px !important;padding-right:34px !important}
 }
+
+/* ---------- Setup & round screens: fixed card, inner scroll ----------
+   The dashed border belongs to .panel, so only .setup-scroll moves; the card keeps its size. */
+#app > section.panel.setup-panel{
+  display:flex;flex-direction:column;
+  height:min(600px,86vh);max-height:86vh;overflow:hidden !important;
+}
+.setup-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;margin:0 -6px;padding:0 6px 4px;overscroll-behavior:contain}
+.setup-foot{flex:none;padding-top:8px}
+.setup-foot .btn{margin-top:10px}
+.setup-foot .count-line{text-align:center;margin:0 0 2px}
+.steps{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 12px}
+.step{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.9rem;
+  background:#fffdf5;border:2px solid var(--cream-2);color:var(--ink-soft)}
+.step.on{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.step-line{width:28px;height:2px;background:var(--cream-2)}
+
+.role-list{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.role-row{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:#fffdf5;border:2px solid var(--cream-2);border-radius:16px;padding:10px 14px}
+.role-row.locked{background:#f6f0d6;border-style:dashed;border-color:var(--stitch)}
+.role-row.auto{background:#eef6e6;border-color:var(--mint)}
+.rname{display:flex;align-items:center;gap:.45em;font-weight:700}
+.rname .ico{color:var(--leaf-dark)}
+.rlabel{cursor:pointer;margin:0}
+.rlabel input{width:22px;height:22px;accent-color:var(--leaf);margin:0;cursor:pointer}
+.rlabel input:disabled{cursor:not-allowed}
+.rval{font-weight:700;color:var(--ink);white-space:nowrap;display:flex;align-items:center;gap:.4em}
+.tag{font-size:.74rem;font-weight:700;color:var(--leaf-dark);background:var(--mint);border-radius:999px;padding:2px 8px}
+
+.stepper{display:inline-flex;align-items:center;gap:10px}
+.stepper button{width:38px;height:38px;border-radius:50%;border:2px solid var(--stitch);background:#fffdf5;
+  color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0;margin:0;box-shadow:0 3px 0 var(--cream-2)}
+.stepper button .ico{width:18px;height:18px;color:var(--leaf-dark)}
+.stepper button:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.stepper button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
+.stepper .val{min-width:34px;text-align:center;font-weight:700;font-size:1.15rem}
+
+.name-list{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.player-row .pno{flex:none !important;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+  background:var(--mint);color:var(--ink);font-weight:700;font-size:.85rem}
+.nameInput::placeholder{color:var(--ink-soft);opacity:.65}
+
+@media (max-width:720px) and (orientation:portrait){
+  #app > section.panel.setup-panel{height:100%;max-height:none;overflow:hidden !important}
+}
+
+/* ---------- Round screens: role picks, split, pitha/poison ---------- */
+.pick-list{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.pick-card{width:100%;margin:0;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:#fffdf5;border:2px solid var(--cream-2);border-radius:16px;padding:12px 14px;
+  font-family:inherit;font-size:1rem;color:var(--ink);cursor:pointer;text-align:left;box-shadow:0 3px 0 var(--cream-2)}
+.pick-card .rval{color:var(--ink-soft);font-weight:600}
+.pick-card.done{border-color:var(--leaf);background:#f1f9ea}
+.pick-card.done .rval{color:var(--leaf-dark)}
+.pick-card.open{border-color:var(--leaf);box-shadow:0 0 0 3px var(--mint)}
+.pick-card:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+.cand-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cand{font-family:inherit;font-size:.95rem;font-weight:700;color:var(--ink);background:#fffdf5;
+  border:2px solid var(--cream-2);border-radius:999px;padding:8px 14px;cursor:pointer;margin:0;width:auto}
+.cand:hover{background:var(--mint)}
+.cand.on{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.coin-btn.grand.selected{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.coin-btn.kid.selected{background:var(--plum);border-color:var(--plum);color:#fff}
+.coin-btn:disabled{opacity:.4;cursor:not-allowed}
+.setup-foot .btn.ghost{margin-top:8px}
+
+/* ---------- Back button: small, top-left, inside the card (never on the dashed border) ---------- */
+.card-head{flex:none;display:flex;justify-content:flex-start;padding-bottom:6px}
+.back-top{
+  width:auto;margin:0;display:inline-flex;align-items:center;gap:.35em;
+  padding:6px 12px;font-family:inherit;font-size:.85rem;font-weight:700;color:var(--ink);
+  background:#fffdf5;border:2px solid var(--stitch);border-radius:999px;cursor:pointer;box-shadow:none;
+}
+.back-top .ico{width:.95em;height:.95em;color:var(--leaf-dark)}
+.back-top:hover{background:var(--cream-2)}
+.back-top:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+
+/* ---------- Back button: small round icon, inside the card, just below the dashed border ----------
+   Placed in the card's top padding (not on the dashed line, not in the scroll area). */
+.panel > .back-fab{
+  position:absolute; top:24px; left:24px; z-index:5;
+  width:38px; height:38px; display:inline-flex; align-items:center; justify-content:center;
+  padding:0; margin:0; border-radius:50%; border:2px solid var(--stitch); background:var(--cream);
+  color:var(--ink); cursor:pointer; box-shadow:0 3px 8px rgba(20,50,20,.18);
+}
+.panel > .back-fab .ico{width:20px;height:20px;color:var(--leaf-dark)}
+.panel > .back-fab .ico svg{width:100%;height:100%}
+.panel > .back-fab:hover{background:var(--cream-2)}
+.panel > .back-fab:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+@media (max-width:720px){ .panel > .back-fab{top:26px;left:22px} }
+
+/* ---------- Game menu (three dots, top-right, inside the card, below the dashed border) ---------- */
+.panel > .game-menu-btn{
+  position:absolute; top:24px; right:24px; z-index:5;
+  width:38px; height:38px; display:inline-flex; align-items:center; justify-content:center;
+  padding:0; margin:0; border-radius:50%; border:2px solid var(--stitch); background:var(--cream);
+  color:var(--ink); cursor:pointer; box-shadow:0 3px 8px rgba(20,50,20,.18);
+}
+.panel > .game-menu-btn .ico{width:20px;height:20px;color:var(--leaf-dark)}
+.panel > .game-menu-btn .ico svg{width:100%;height:100%}
+.panel > .game-menu-btn:hover{background:var(--cream-2)}
+.panel > .game-menu-btn:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+.panel > .game-menu{
+  position:absolute; top:70px; right:22px; z-index:7; min-width:190px;
+  display:flex; flex-direction:column; gap:4px; padding:6px;
+  background:#fffdf5; border:2px solid var(--stitch); border-radius:16px; box-shadow:0 10px 22px rgba(20,50,20,.25);
+}
+.game-menu-item{
+  width:100%; margin:0; display:flex; align-items:center; gap:.5em;
+  background:transparent; border:none; border-radius:12px; padding:10px 12px;
+  font-family:inherit; font-size:1rem; font-weight:700; color:var(--ink); cursor:pointer; text-align:left;
+}
+.game-menu-item .ico{color:var(--leaf-dark)}
+.game-menu-item:hover,.game-menu-item:focus-visible{background:var(--mint);outline:none}
+
+/* ---------- Saves list ---------- */
+.save-list{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.save-row{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:#fffdf5;border:2px solid var(--cream-2);border-radius:16px;padding:10px 12px}
+.save-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.save-info b{font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.save-info .muted{font-size:.8rem}
+.save-actions{display:flex;align-items:center;gap:8px;flex:none}
+.save-actions .btn{width:auto;margin:0;padding:8px 14px;font-size:.92rem;box-shadow:0 3px 0 var(--leaf-dark)}
+.save-del{width:36px;height:36px;border-radius:50%;border:2px solid var(--stitch);background:#fff;
+  display:grid;place-items:center;cursor:pointer;padding:0;margin:0;color:var(--bad)}
+.save-del .ico{width:18px;height:18px}
+.save-del:hover{background:#fbe9e9}
