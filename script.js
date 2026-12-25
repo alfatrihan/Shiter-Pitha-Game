@@ -4,6 +4,7 @@
    ============================================================ */
 const SVG = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICON = {
+  book:     SVG('<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/>'),
   list:     SVG('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>'),
   pitha:    SVG('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/>'),
   nani:     SVG('<circle cx="12" cy="9" r="4"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/><path d="M9 4.5a3 3 0 0 1 6 0"/>'),
@@ -65,7 +66,7 @@ const verdictHTML = v => {
 const MENU = [
   {key:'play',   label:'নতুন খেলা',        ic:'play'},
   {key:'resume', label:'আগের খেলা',       ic:'trophy'},
-  {key:'help',   label:'কীভাবে খেলবেন',   ic:'help'}
+  {key:'help',   label:'খেলার নিয়ম',   ic:'help'}
 ];
 
 function freshState(){ return { screen:'welcome', total:4, kCount:0, hasDoctor:false, invMin:1, players:[], round:1 }; }
@@ -75,7 +76,7 @@ const app = document.getElementById('app');
 
 function panel(html, extra=''){ return `<section class="panel ${extra}">${html}</section>`; }
 
-const ROUND_SCREENS = ['shuffle','roundRoles','investigation','doctorTreat','character','policeLedger','distribution','results'];
+const ROUND_SCREENS = ['shuffle','roundRoles','doctorTreat','character','policeLedger','distribution','results'];
 function updateRoundTag(){
   const on = ROUND_SCREENS.includes(state.screen);
   document.body.classList.toggle('has-round-tag', on);
@@ -149,7 +150,7 @@ function resumeCurrent(){ state.screen = state.returnTo || 'roundRoles'; render(
 const AUTO_KEY = 'shiterPithaAuto';
 const HIST_KEY = 'shiterPithaHistory';
 const HIST_LIMIT = 50;
-const GAME_SCREENS = ['shuffle','roundRoles','investigation','doctorTreat','character','policeLedger','distribution','results'];
+const GAME_SCREENS = ['shuffle','roundRoles','doctorTreat','character','policeLedger','distribution','results'];
 let savesTab = 'saved';
 
 function snapshotState(screen){
@@ -363,17 +364,97 @@ document.addEventListener('keydown', e=>{
 
 /* ---------- Static screens ---------- */
 function renderHelp(){
+  const sec = (ic, title, body) => `
+    <div class="help-sec">
+      <h3 class="help-h">${icon(ic)} ${title}</h3>
+      ${body}
+    </div>`;
+  const li = items => `<ul class="rules">${items.map(i=>`<li>${i}</li>`).join('')}</ul>`;
+  const pts = (title, items) => `<p class="pts-title">${title}</p>${li(items)}`;
+  const ptBlock = (title, rows) => `<div class="pt-block"><p class="pts-title">${title}</p>${rows.map(([l,v,c])=>`<div class="pt-row"><span>${l}</span><b class="${c}">${v}</b></div>`).join('')}</div>`;
   app.innerHTML = panel(`
-    <h2>${icon('help')} কীভাবে খেলবেন</h2>
-    <ul class="rules">
-      <li><b>টস (কাগজে):</b> খাতায় লিখে ভাঁজ করা কাগজ দিয়ে প্রত্যেকে নিজের চরিত্র জানবে। কেউ কাউকে বলবে না।</li>
-      <li><b>সেটআপ:</b> মোট খেলোয়াড়, ছেলেধরা ও নাতি-নাতনির সংখ্যা, আর সবার নাম দিন।</li>
-      <li><b>পুলিশ</b> চুপিচুপি দাদিকে জানায় কে আসল, কে ছেলেধরা। (পুলিশ মিথ্যাও বলতে পারে!)</li>
-      <li><b>দাদি</b> ঠিক করেন কাকে পিঠা আর কাকে বিষ দেবেন।</li>
-      <li><b>পয়েন্ট:</b> পিঠা পেয়ে পালানো ছেলেধরা +১। দাদির প্রতিটা ভুলে দাদির -১।</li>
-    </ul>
-    <button class="btn" id="back">${icon('home')} মেনুতে ফিরুন</button>
-  `);
+    <h2>${icon('help')} খেলার নিয়ম</h2>
+    <div class="help-body">
+
+      ${sec('book','গেমের গল্প',`
+        <p class="muted">পৌষের কুয়াশায় ঢাকা এক গ্রামে দাদি তাঁর নাতি-নাতনিদের জন্য আয়োজন করেছেন শীতের বাহারি পিঠা। কিন্তু হঠাৎই গ্রামে ছড়িয়ে পড়েছে এক ভয়ংকর খবর, অচেনা কিছু লোক ছোট শিশুদের ভুলিয়ে-ভালিয়ে নিয়ে যাচ্ছে। এমন পরিস্থিতিতে দাদির বাড়িতেও এসেছে অনেক নতুন মুখ। কিন্তু এদের মধ্যে কে আসল নাতি-নাতনি, আর কে ছদ্মবেশী ছেলেধরা?</p>
+        <p class="muted">দাদি সিদ্ধান্ত নেবেন, কাকে দেবেন পিঠা আর কাকে দেবেন বিষ। পুলিশ সবাইকে পর্যবেক্ষণ করে দাদিকে বিভিন্ন তথ্য জানাবে। কিন্তু পুলিশের দেওয়া তথ্যই যে সব সময় সঠিক হবে, তার নিশ্চয়তা কোথায়? এমনও তো হতে পারে, ছেলেধরাদের কাছ থেকে ঘুষ খেয়ে পুলিশই ভুল তথ্য দিচ্ছে!</p>
+        <p class="muted">তাই দাদি পুলিশের তথ্য পুরোপুরি বিশ্বাস না করে, বিভিন্ন কৌশলে পুলিশের কাছ থেকেই আসল সত্য বের করার চেষ্টা করবেন। সবকিছু যাচাই-বাছাই করে তিনি তাঁর আসল নাতি-নাতনিদের দেবেন পিঠা, আর ছদ্মবেশী ছেলেধরাদের দেবেন বিষ।</p>
+        <p class="muted">কিন্তু গল্প এখানেই শেষ নয়! বিষ দেওয়ার কিছুক্ষণ পরই বাড়িতে হাজির হবেন এক হাতুড়ে ডাক্তার। বিষ পাওয়া ব্যক্তিদের মধ্যে কাউকে আসল নাতি-নাতনি মনে হলে তিনি তাকে ওষুধ দিয়ে বাঁচানোর সুযোগ পাবেন। সত্যিই কোনো নাতি-নাতনিকে বাঁচাতে পারলে মিলবে পুরস্কার, কিন্তু ভুল করে কোনো ছেলেধরাকে বাঁচিয়ে ফেললে অপেক্ষা করছে শাস্তি!</p>
+        <p class="muted">তবে সবচেয়ে বড় প্রশ্ন হলো, ছেলেধরারা কি পারবে আসল নাতি-নাতনিদের ভিড়ে নিজেদের এমনভাবে লুকিয়ে রাখতে, যাতে দাদি, পুলিশ কিংবা হাতুড়ে ডাক্তারও তাদের চিনতে না পারে? আর দাদিই বা পারবেন তো সব ষড়যন্ত্রের আড়ালে লুকিয়ে থাকা সত্যটা খুঁজে বের করতে?</p>
+        <p class="muted">বিশ্বাস, সন্দেহ, বুদ্ধি আর প্রতারণার এই খেলায় শেষ পর্যন্ত কে জিতবে?</p>
+      `)}
+
+      ${sec('target','উদ্দেশ্য ও চরিত্র',li([
+        '<b>দাদি (১ জন):</b> বিচারক। পিঠা বা বিষ বণ্টন করেন। লক্ষ্য: ছেলেধরাদের বিষ দেওয়া, নাতি-নাতনিদের পিঠা দেওয়া।',
+        '<b>পুলিশ (১ জন):</b> তদন্ত করে দাদিকে গোপনে তথ্য দেন। ঘুষ নিলে ভুল তথ্য দিতে পারেন।',
+        '<b>হাতুড়ে ডাক্তার (ঐচ্ছিক, ১ জন):</b> বিষ পাওয়া একজনকে ওষুধ দিতে পারেন, অথবা কাউকেই না।',
+        '<b>নাতি-নাতনি:</b> আসল ও নির্দোষ। পিঠা পেলে নিরাপদ, বিষ পেলে ওই রাউন্ডে কোনো পয়েন্ট পান না।',
+        '<b>ছেলেধরা:</b> নাতি-নাতনির ছদ্মবেশে লুকিয়ে থাকে। পিঠা পেয়ে পালাতে পারলে জেতে, বিষ পেলে ধরা পড়ে।',
+      ]))}
+
+      ${sec('list','গেম সেটআপ',li([
+        'সর্বনিম্ন ৪ জন খেলোয়াড়। ডাক্তার রাখলে ৫ জন।',
+        'দাদি ১ জন, পুলিশ ১ জন, ছেলেধরার সংখ্যা ঠিক করুন। বাকিরা নাতি-নাতনি।',
+        'সবার নাম দিয়ে সেটআপ শেষ করুন।',
+      ]))}
+
+      ${sec('shuffle','প্রতি রাউন্ড',li([
+        '<b>১. গোপন পরিচয়:</b> কাগজের টস তুলুন, কাউকে নিজের চরিত্র বলবেন না।',
+        '<b>২. চরিত্র নির্বাচন:</b> দাদি, পুলিশ ও (থাকলে) ডাক্তার বেছে নিন।',
+        '<b>৩. তদন্ত:</b> পুলিশ গোপনে তথ্য দেন। দাদি তা যাচাই করেন।',
+        '<b>৪. ঘুষ:</b> দাদি বা ছেলেধরা পুলিশকে ঘুষ দিতে পারে।',
+        '<b>৫. পিঠা ও বিষ:</b> পিঠার সংখ্যা নাতি-নাতনির সমান, বিষের সংখ্যা ছেলেধরার সমান।',
+        '<b>৬. ডাক্তার:</b> বিষ পাওয়া একজনকে ওষুধ দিতে পারেন, অথবা কাউকেই না।',
+        '<b>৭. ফলাফল:</b> আসল পরিচয় প্রকাশ হলে পয়েন্ট হিসাব হয়। তারপর "পরবর্তী রাউন্ড"।',
+      ]))}
+
+            ${sec('trophy','পয়েন্ট ব্যবস্থা',`
+        ${ptBlock('নাতি-নাতনি', [
+          ['দাদির পিঠা পেলে','+২০০','pos'],
+          ['দাদির বিষ পেলে','০','zero'],
+          ['পুলিশের কাছে কার্ড ধরা পড়লে','+৫০','pos'],
+          ['বিষ পাওয়ার পর ডাক্তারের ওষুধ পেলে','+১০০','pos'],
+        ])}
+        ${ptBlock('ছেলেধরা', [
+          ['পিঠা পেয়ে ধরা না পড়ে পালালে','+৩০০','pos'],
+          ['বিষ পেলে বা ধরা পড়লে','−১০০','neg'],
+          ['বিষ পেয়ে ডাক্তারের ওষুধ পেলে','+১০০','pos'],
+          ['পুলিশকে ঘুষ দিলে','ঘুষের পরিমাণ বাদ','neg'],
+        ])}
+        ${ptBlock('দাদি', [
+          ['প্রতি রাউন্ডে দায়িত্বের জন্য','+৪০০','pos'],
+          ['সঠিক ছেলেধরাকে বিষ (প্রতিটি)','+১০০','pos'],
+          ['ভুলে নাতি-নাতনিকে বিষ (প্রতিটি)','−৫০','neg'],
+          ['ভুলে ছেলেধরাকে পিঠা (প্রতিটি)','−৫০','neg'],
+          ['পুলিশকে ঘুষ দিলে','ঘুষের পরিমাণ বাদ','neg'],
+        ])}
+        ${ptBlock('পুলিশ', [
+          ['প্রতি রাউন্ডে দায়িত্বের জন্য','+২০০','pos'],
+          ['দাদির রিপোর্টে শনাক্ত ছেলেধরা (প্রতিটি)','+৫০','pos'],
+          ['কোনো ছেলেধরা শনাক্ত না হলে','−১০০','neg'],
+          ['নাতি-নাতনির কার্ড দেখে ফেললে (পুলিশ)','−৫০','neg'],
+          ['নাতি-নাতনির কার্ড দেখে ফেললে (নাতি-নাতনি)','+৫০','pos'],
+          ['ঘুষ নিলে','ঘুষের পরিমাণ যোগ','pos'],
+        ])}
+        ${ptBlock('হাতুড়ে ডাক্তার', [
+          ['প্রতি রাউন্ডে দায়িত্বের জন্য','+১০০','pos'],
+          ['নাতি-নাতনিকে ওষুধ দিলে (নাতি-নাতনি)','+১০০','pos'],
+          ['ছেলেধরাকে ওষুধ দিলে (ছেলেধরা)','+১০০','pos'],
+          ['ছেলেধরাকে ওষুধ দিলে (ডাক্তার)','−১০০','neg'],
+          ['কাউকে ওষুধ না দিলে','০','zero'],
+        ])}
+      `)}
+
+${sec('siren','বাকি নিয়ম',li([
+        'নিজের আসল পরিচয় গোপন রাখুন। প্রকাশের নির্ধারিত ধাপের আগে কেউ পরিচয় বলবেন না।',
+        'পুলিশের তথ্য ভুল হতে পারে, তাই দাদি নিজেও যাচাই করবেন।',
+        'সব রাউন্ডের পয়েন্ট জমা হয়ে মোট স্কোর হয়। সর্বোচ্চ মোট স্কোর যাঁর, তিনি বিজয়ী।',
+      ]))}
+
+    </div>
+    <button class="btn help-back" id="back">${icon('home')} মেনুতে ফিরুন</button>
+  `, 'help-panel');
   document.getElementById('back').onclick=()=>{ state.screen='welcome'; render(); };
 }
 
@@ -574,14 +655,6 @@ function renderSetupRoles(){
           <div class="rtext"><div class="rtitle">পুলিশ</div><div class="rsub">আসল-নকল খুঁজে দাদিকে জানায়</div></div>
           <div class="rright"><span class="rfixed">${bn(1)} জন</span></div>
         </div>
-        <div class="rsubrow">
-          <span class="rsubname">${icon('magnify')} তদন্তের সময়</span>
-          <div class="rstep">
-            <button type="button" id="invMinus" ${state.invMin<=INV_MIN?'disabled':''} aria-label="কমান">${icon('minus')}</button>
-            <span class="rval">${bn(state.invMin)} মিনিট</span>
-            <button type="button" id="invPlus" ${state.invMin>=INV_MAX?'disabled':''} aria-label="বাড়ান">${icon('plus')}</button>
-          </div>
-        </div>
       </div>
 
       <div class="rcard ${state.hasDoctor?'on':''} ${docOk?'':'disabled'}">
@@ -623,8 +696,6 @@ function renderSetupRoles(){
   if(dt) dt.onchange = e=>{ state.hasDoctor = e.target.checked; rerender(renderSetupRoles); };
   document.getElementById('kMinus').onclick = ()=>{ state.kCount--; rerender(renderSetupRoles); };
   document.getElementById('kPlus').onclick  = ()=>{ state.kCount++; rerender(renderSetupRoles); };
-  document.getElementById('invMinus').onclick = ()=>{ state.invMin--; rerender(renderSetupRoles); };
-  document.getElementById('invPlus').onclick  = ()=>{ state.invMin++; rerender(renderSetupRoles); };
   document.getElementById('next').onclick = ()=>{
     clampRoles();
     if(grandchildCount() < 1) return;
@@ -738,7 +809,6 @@ function renderSetupReady(){
   // police and its investigation time sit side by side; every tile has the same colour
   const tiles = [
     tile('police', 'পুলিশ', bn(1) + ' জন'),
-    tile('magnify', 'তদন্তের সময়', bn(state.invMin) + ' মিনিট'),
     tile('nani', 'দাদি', bn(1) + ' জন'),
     tile('doctor', 'হাতুড়ে ডাক্তার', state.hasDoctor ? bn(1) + ' জন' : 'নেই', state.hasDoctor ? '' : 'off'),
     tile('kidnap', 'ছেলেধরা', bn(state.kCount) + ' জন'),
@@ -857,7 +927,7 @@ function renderRoundRoles(){
       rerender(renderRoundRoles);
     };
   });
-  document.getElementById('next1').onclick = ()=>{ if(ready){ state.screen='investigation'; render(); } };
+  document.getElementById('next1').onclick = ()=>{ if(ready){ state.screen='distribution'; render(); } };
   wireBack();
 }
 
@@ -993,6 +1063,7 @@ function autoFillCoins(){
     else if(needP <= 0 && needB > 0){ p.coin='poison'; p.autoCoin=true; needB--; }
   });
 }
+
 
 /* Step 2: দাদির পছন্দ. Each person gets পিঠা or বিষ. Choosing one blocks the other; click again to undo. */
 function renderDistribution(){
@@ -1164,49 +1235,108 @@ function renderCharacter(){
    3. ছেলেধরার হিসাব: money a kidnapper gives the police (kidnapper -X, police +X).
    Values are stored on the players and applied in computeResults(). */
 const CARD_POINTS = 50;
+// Points Dadi loses for each mistake (poison to a grandchild, or pitha to a kidnapper).
+const NANI_MISTAKE_POINTS = 50;
+// Points for taking a pitha or poison each round.
+const GRANDCHILD_PITHA_POINTS = 200;   // real grandchild gets a pitha
+const KIDNAPPER_PITHA_POINTS = 300;    // kidnapper gets a pitha (escapes)
+const KIDNAPPER_POISON_POINTS = -100;  // kidnapper gets poison
+// Default points added every round to whoever holds each role.
+const ROLE_BASE_POINTS = { nani:400, police:200, doctor:100 };
+// Dadi's bonus for each kidnapper she correctly gives poison to.
+const POISON_KIDNAPPER_POINTS = 100;
+// Police's points for each kidnapper Dadi's ledger says was handed over to the police.
+const HANDOVER_POINTS = 50;
+// Police loses this when the hand-over count is 0.
+const HANDOVER_ZERO_POINTS = -100;
 function ledgerAmountInput(kind, p, value){
   return `<input type="text" inputmode="numeric" autocomplete="off" class="ledger-amt" data-kind="${kind}" data-id="${p.id}" value="${value ? bn(value) : ''}" placeholder="০">`;
+}
+/* পুলিশের হিসাব খাতা (redesigned): three clear groups, each row shows its points effect live.
+   Values are stored on the players and applied in computeResults(). */
+function ledgerHandoverPts(n, kidTotal){
+  if(kidTotal>0 && n===0) return HANDOVER_ZERO_POINTS;
+  return n*HANDOVER_POINTS;
+}
+function ptText(v){ return (v>0?'+':v<0?'−':'') + bn(Math.abs(v)); }
+function ledgerHints(){
+  const nani = holderOf('nani');
+  const kidTotal = state.players.filter(p=>p.role==='kidnapper').length;
+  const set = (id, html) => { const el=document.getElementById(id); if(el) el.innerHTML = html; };
+  if(nani){
+    const bribe = nani.payToPolice||0;
+    set('lgHintNaniBribe', bribe ? `দাদি ${ptText(-bribe)} · পুলিশ ${ptText(bribe)}` : 'এখানে লিখুন');
+    const h = nani.handover||0;
+    const v = ledgerHandoverPts(h, kidTotal);
+    set('lgHintHandover', `পুলিশ ${ptText(v)}${(kidTotal>0 && h===0)?' (কাউকে না ধরালে)':''}`);
+    set('lgHandoverNum', bn(h));
+  }
+  state.players.filter(p=>p.role==='grandchild').forEach(p=>{
+    set('lgHintCard-'+p.id, p.cardSeen ? `পুলিশ ${ptText(-CARD_POINTS)} · ${esc(p.name)} ${ptText(CARD_POINTS)}` : '');
+  });
+  state.players.filter(p=>p.role==='kidnapper').forEach(p=>{
+    const b = p.payToPolice||0;
+    set('lgHintKid-'+p.id, b ? `${esc(p.name)} ${ptText(-b)} · পুলিশ ${ptText(b)}` : 'এখানে লিখুন');
+  });
 }
 function renderPoliceLedger(){
   saveGame();
   const nani = holderOf('nani');
+  const police = holderOf('police');
   const grandchildren = state.players.filter(p=>p.role==='grandchild');
   const kidnappers = state.players.filter(p=>p.role==='kidnapper');
+  const kidTotal = kidnappers.length;
+
+  const hintRow = (id, txt) => `<div class="lg-hint" id="${id}"></div>`;
+  const amtBox = (kind, p) => `<input type="text" inputmode="numeric" autocomplete="off" class="lg-amt ledger-amt" data-kind="${kind}" data-id="${p.id}" value="${p.payToPolice ? bn(p.payToPolice) : ''}" placeholder="০" aria-label="পরিমাণ">`;
 
   const naniPart = nani ? `
-    <div class="ledger-sec">
-      <div class="ledger-title">দাদির হিসাব</div>
-      <div class="ledger-row">
-        <span class="ledger-name">${esc(nani.name)}</span>
-        <div class="ledger-right"><span class="ledger-act">পুলিশকে দেবে</span><div class="ledger-ctl">${ledgerAmountInput('nani', nani, nani.payToPolice)}</div></div>
+    <section class="lg-sec">
+      <header class="lg-head">${icon('nani')}<div><div class="lg-title">দাদির সাথে হিসাব</div><div class="lg-sub">${esc(nani.name)}</div></div></header>
+      <div class="lg-row">
+        <div class="lg-label">পুলিশকে ঘুষ দেবেন</div>
+        <div class="lg-ctl">${amtBox('nani', nani)}</div>
       </div>
-    </div>` : '';
+      ${hintRow('lgHintNaniBribe')}
+      <div class="lg-row">
+        <div class="lg-label">ধরিয়ে দেওয়া ছেলেধরা</div>
+        <div class="lg-stepper" role="group" aria-label="ধরিয়ে দেওয়া ছেলেধরার সংখ্যা">
+          <button type="button" class="lg-step" data-step="-1" aria-label="কমান">−</button>
+          <span class="lg-num" id="lgHandoverNum">${bn(nani.handover||0)}</span>
+          <button type="button" class="lg-step" data-step="1" aria-label="বাড়ান">+</button>
+        </div>
+      </div>
+      ${hintRow('lgHintHandover')}
+    </section>` : '';
 
   const cardPart = `
-    <div class="ledger-sec">
-      <div class="ledger-title">নাতি-নাতনির কার্ড</div>
+    <section class="lg-sec">
+      <header class="lg-head">${icon('child')}<div><div class="lg-title">নাতি-নাতনির কার্ড</div><div class="lg-sub">যে কার্ড দেখেছে, তাতে টিক দিন</div></div></header>
       ${grandchildren.length ? grandchildren.map(p=>`
-        <div class="ledger-row">
-          <span class="ledger-name">${esc(p.name)}</span>
-          <div class="ledger-right"><span class="ledger-act">কার্ড দেখেছে</span><div class="ledger-ctl"><input type="checkbox" class="rcheck" data-card="${p.id}" ${p.cardSeen?'checked':''} aria-label="কার্ড দেখেছে"></div></div>
-        </div>`).join('') : '<div class="ledger-empty">কোনো নাতি-নাতনি নেই</div>'}
-    </div>`;
+        <div class="lg-row">
+          <div class="lg-label">${esc(p.name)}</div>
+          <label class="lg-check"><input type="checkbox" class="rcheck" data-card="${p.id}" ${p.cardSeen?'checked':''} aria-label="কার্ড দেখেছে"><span>কার্ড দেখেছে</span></label>
+        </div>
+        ${hintRow('lgHintCard-'+p.id)}`).join('') : '<div class="lg-empty">কোনো নাতি-নাতনি নেই</div>'}
+    </section>`;
 
   const kidPart = `
-    <div class="ledger-sec">
-      <div class="ledger-title">ছেলেধরার হিসাব</div>
+    <section class="lg-sec">
+      <header class="lg-head">${icon('kidnap')}<div><div class="lg-title">ছেলেধরার হিসাব</div><div class="lg-sub">ছেলেধরা পুলিশকে যে ঘুষ দেবে</div></div></header>
       ${kidnappers.length ? kidnappers.map(p=>`
-        <div class="ledger-row">
-          <span class="ledger-name">${esc(p.name)}</span>
-          <div class="ledger-right"><span class="ledger-act">পুলিশকে দেবে</span><div class="ledger-ctl">${ledgerAmountInput('kid', p, p.payToPolice)}</div></div>
-        </div>`).join('') : '<div class="ledger-empty">কোনো ছেলেধরা নেই</div>'}
-    </div>`;
+        <div class="lg-row">
+          <div class="lg-label">${esc(p.name)}</div>
+          <div class="lg-ctl">${amtBox('kid', p)}</div>
+        </div>
+        ${hintRow('lgHintKid-'+p.id)}`).join('') : '<div class="lg-empty">কোনো ছেলেধরা নেই</div>'}
+    </section>`;
 
-  const police = holderOf('police');
   app.innerHTML = roundCard(`
-    <h2>পুলিশের হিসাব খাতা</h2>
-    <p class="muted" style="text-align:center"><b>পুলিশ: ${police ? esc(police.name) : '-'}</b></p>
-    <p class="muted" style="text-align:center">পুলিশের সাথে সবার হিসাব-নিকাশ বা চুক্তি এখানে লিখুন।</p>
+    <div class="lg-top">
+      <h2>পুলিশের হিসাব খাতা</h2>
+      <p class="lg-police">পুলিশ: <b>${police ? esc(police.name) : '-'}</b></p>
+      <p class="lg-intro">সবার সাথে পুলিশের হিসাব-নিকাশ এখানে লিখুন। প্রতিটি লাইনের নিচে পয়েন্টের হিসাব দেখানো হবে।</p>
+    </div>
     ${naniPart}
     ${cardPart}
     ${kidPart}
@@ -1214,14 +1344,26 @@ function renderPoliceLedger(){
     <button class="btn" id="next4">${icon('target')} ফলাফল দেখুন</button>
   `, 'character');
 
+  // Dadi's hand-over count: a stepper from 0 up to the number of kidnappers.
+  if(nani){
+    document.querySelectorAll('.lg-step').forEach(btn=>{
+      btn.onclick = ()=>{
+        const next = Math.min(kidTotal, Math.max(0, (nani.handover||0) + (+btn.dataset.step)));
+        nani.handover = next;
+        document.getElementById('lgHandoverNum').textContent = bn(next);
+        ledgerHints();
+      };
+    });
+  }
   // Amount boxes: store the value without redrawing, so typing is not interrupted.
-  document.querySelectorAll('.ledger-amt').forEach(inp=>{
+  document.querySelectorAll('.lg-amt').forEach(inp=>{
     inp.oninput = ()=>{
       const p = state.players.find(x=>x.id===+inp.dataset.id);
-      const digits = toEn(inp.value);            // accepts 0-9 and ০-৯, drops anything else
+      const digits = toEn(inp.value);
       const n = digits ? parseInt(digits, 10) : 0;
       p.payToPolice = n;
-      inp.value = digits ? bn(n) : '';           // always shown in Bengali digits
+      inp.value = digits ? bn(n) : '';
+      ledgerHints();
     };
   });
   // Card checkboxes: redraw the card to show the tick.
@@ -1232,6 +1374,7 @@ function renderPoliceLedger(){
       rerender(renderPoliceLedger);
     };
   });
+  ledgerHints();
   document.getElementById('next4').onclick = ()=>{ computeResults(); state.screen='results'; render(); };
   wireBack();
 }
@@ -1246,14 +1389,15 @@ function computeResults(){
       const correctCoin = p.role==='kidnapper' ? 'poison' : 'pitha';
       if(p.coin!==correctCoin) naniMistakes++;
       if(p.coin==='poison'){
-        roundScore=0;
+        // Poisoned kidnapper loses points; poisoned grandchild scores 0.
+        roundScore = p.role==='kidnapper' ? KIDNAPPER_POISON_POINTS : 0;
         verdict = p.role==='kidnapper'
-          ? {ic:'siren', t:'ধরা পড়েছে', tone:'good'}
-          : {ic:'out',   t:'ভুলে বাদ পড়েছে', tone:'bad'};
+          ? {ic:'siren', t:'ধরা পড়েছে', tone:'bad'}
+          : {ic:'out',   t:'বিষ পেয়েছেন, পয়েন্ট নেই', tone:'neutral'};
       } else if(p.role==='kidnapper'){
-        roundScore=1; verdict={ic:'run', t:'পালিয়ে গেছে', tone:'bad'};
+        roundScore = KIDNAPPER_PITHA_POINTS; verdict={ic:'run', t:'পালিয়ে গেছে', tone:'bad'};
       } else {
-        roundScore=0; verdict={ic:'safe', t:'নিরাপদ', tone:'good'};
+        roundScore = GRANDCHILD_PITHA_POINTS; verdict={ic:'safe', t:'নিরাপদ', tone:'good'};
       }
     }
     p.roundScore = roundScore; p.verdict = verdict;
@@ -1264,14 +1408,16 @@ function computeResults(){
     if(!treated){
       doctor.roundScore = 0; doctor.verdict = {ic:'out', t:'কাউকে ওষুধ দেননি', tone:'neutral'};
     } else if(treated.role==='kidnapper'){
-      doctor.roundScore = -200; doctor.verdict = {ic:'siren', t:'ছেলেধরাকে ওষুধ দিয়েছেন', tone:'bad'};
+      // Medicine on a kidnapper: kidnapper +100, doctor -100.
+      treated.roundScore = (treated.roundScore||0) + 100;
+      doctor.roundScore = -100; doctor.verdict = {ic:'siren', t:'ছেলেধরাকে ওষুধ দিয়েছেন', tone:'bad'};
     } else {
       doctor.roundScore = 100; doctor.verdict = {ic:'medicine', t:'নাতি-নাতনিকে ওষুধ দিয়েছেন', tone:'good'};
     }
   }
   const nani = state.players.find(p=>p.role==='nani');
   if(nani){
-    nani.roundScore = -naniMistakes;
+    nani.roundScore = -naniMistakes * NANI_MISTAKE_POINTS;
     nani.verdict = naniMistakes
       ? {ic:'fail',   t:`${bn(naniMistakes)}টি ভুল`, tone:'bad'}
       : {ic:'target', t:'নিখুঁত', tone:'good'};
@@ -1283,8 +1429,22 @@ function computeResults(){
     if(p.role==='grandchild' && p.cardSeen){ p.roundScore = (p.roundScore||0) + CARD_POINTS; policeDelta -= CARD_POINTS; }
     if(p.role==='kidnapper' && p.payToPolice){ p.roundScore = (p.roundScore||0) - p.payToPolice; policeDelta += p.payToPolice; }
   });
+  // Police earns points for each kidnapper handed over on Dadi's ledger; a count of 0 costs the police.
+  const handover = nani ? (nani.handover||0) : 0;
+  const kidnapperTotal = state.players.filter(p=>p.role==='kidnapper').length;
+  policeDelta += handover * HANDOVER_POINTS;
+  if(kidnapperTotal>0 && handover===0) policeDelta += HANDOVER_ZERO_POINTS;
   const policeP = state.players.find(p=>p.role==='police');
   if(policeP){ policeP.roundScore = policeDelta; }
+
+  // Default points for each role, added to the role holder's score every round.
+  state.players.forEach(p=>{ if(ROLE_BASE_POINTS[p.role]) p.roundScore = (p.roundScore||0) + ROLE_BASE_POINTS[p.role]; });
+
+  // Dadi earns a bonus for each kidnapper she correctly poisons.
+  if(nani){
+    const correctPoisons = state.players.filter(p=>p.role==='kidnapper' && p.coin==='poison').length;
+    nani.roundScore = (nani.roundScore||0) + correctPoisons * POISON_KIDNAPPER_POINTS;
+  }
 
   state.players.forEach(p=>{ p.total = p.baseTotal + (p.roundScore||0); });
 }
@@ -1309,7 +1469,7 @@ function renderResults(){
 }
 
 function startNextRound(){
-  state.players.forEach(p=>{ p.role=null; p.coin=null; p.medicine=false; p.policeNote=null; p.cardSeen=null; p.payToPolice=0; p.roundScore=0; p.baseTotal=undefined; p.verdict=null; });
+  state.players.forEach(p=>{ p.role=null; p.coin=null; p.medicine=false; p.policeNote=null; p.cardSeen=null; p.handover=0; p.payToPolice=0; p.roundScore=0; p.baseTotal=undefined; p.verdict=null; });
   state.round++; state.pick = null; state.screen='shuffle'; render();
 }
 

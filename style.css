@@ -1036,3 +1036,88 @@ body.has-round-tag .panel::after{ top:26px; }
   font-family:var(--font-text);font-size:17px;font-weight:600;color:var(--ink);cursor:pointer}
 .sug-item:hover,.sug-item:active{background:var(--mint)}
 .sug-empty{padding:10px 12px;font-size:15px;color:var(--ink-soft)}
+
+/* ---------- How-to-play screen ---------- */
+.help-body{scrollbar-width:thin;scrollbar-color:var(--stitch) transparent}
+.help-sec{background:var(--cream);border:1.5px dashed var(--stitch);border-radius:16px;padding:12px 14px 10px;margin:0 0 12px}
+.help-h{margin:0 0 8px;font-size:1.05rem;color:var(--leaf-dark);display:flex;align-items:center;gap:8px;font-weight:700}
+.help-h .ico{width:22px;height:22px;flex:0 0 22px;color:var(--leaf)}
+.help-h .ico svg{width:100%;height:100%}
+.help-sec p.muted{margin:0 0 8px;line-height:1.7;color:var(--ink)}
+.help-sec .rules{margin:0 0 6px;padding-left:18px;line-height:1.75}
+.help-sec .rules li{margin-bottom:3px}
+.help-body .pts-title{margin:10px 0 2px;font-weight:700;color:var(--pitha);font-size:.95rem}
+.help-body b.pos,.help-body b.neg{display:inline-block;border-radius:999px;padding:0 8px;font-size:.92em;line-height:1.5;white-space:nowrap}
+.help-body b.pos{color:var(--leaf-dark);background:var(--mint)}
+.help-body b.neg{color:var(--bad);background:#f6dcdc}
+.help-body .pt-block{margin:0 0 8px}
+.help-body .pt-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 2px;border-bottom:1px dotted var(--stitch);line-height:1.5}
+.help-body .pt-row:last-child{border-bottom:none}
+.help-body .pt-row > span{flex:1;min-width:0}
+.help-body .pt-row > b{flex:0 0 auto;text-align:right;font-size:.95em;border-radius:999px;padding:1px 10px;white-space:nowrap}
+.help-body .pt-row > b.zero{color:var(--ink-soft);background:var(--cream-2)}
+/* Rules screen: the whole panel scrolls (no inner scrollbox), the menu button stays visible */
+.panel.help-panel{max-width:560px;padding-bottom:26px}
+.help-body{text-align:left}
+.help-body .help-sec{padding:14px 16px 12px}
+.help-body .help-sec p.muted{font-size:.98rem;line-height:1.85}
+.help-body .pt-row{padding:8px 2px;font-size:1rem}
+.help-body .pt-row > b{font-size:1rem}
+.help-body .pts-title{font-size:1rem;margin:12px 0 4px}
+.help-back{position:sticky;bottom:0;margin-top:14px;z-index:2;box-shadow:0 -10px 14px var(--cream)}
+
+/* Rules screen v3: the dashed frame stays fixed; only the text inside scrolls, with no visible scrollbar */
+.panel.help-panel{overflow:hidden;max-height:88vh;padding-bottom:22px}
+.help-body{
+  max-height:calc(88vh - 190px);min-height:160px;overflow-y:auto;
+  scrollbar-width:none;-ms-overflow-style:none;padding-right:2px;
+}
+.help-body::-webkit-scrollbar{display:none}
+.help-back{position:relative;bottom:auto;box-shadow:none;margin-top:12px}
+/* smaller, tighter type */
+.help-body{font-size:.9rem}
+.help-body .help-h{font-size:.95rem;margin:0 0 6px}
+.help-body .help-h .ico{width:18px;height:18px;flex:0 0 18px}
+.help-body .help-sec{padding:11px 13px 9px;margin:0 0 10px;border-radius:14px}
+.help-body .help-sec p.muted{font-size:.88rem;line-height:1.7;margin:0 0 6px}
+.help-body .help-sec .rules{font-size:.88rem;line-height:1.6;padding-left:16px}
+.help-body .pts-title{font-size:.9rem;margin:9px 0 3px}
+.help-body .pt-row{font-size:.88rem;padding:5px 2px;gap:10px}
+.help-body .pt-row > b{font-size:.88rem;padding:0 8px}
+
+/* Phones: the rules screen fills the whole screen like the other menu screens, and the page scrolls as one. */
+@media (max-width:720px){
+  #app > section.panel.help-panel{
+    max-height:none !important; height:100%; max-width:none !important; width:100% !important;
+    overflow-y:auto; overflow-x:hidden;
+  }
+  #app > section.panel.help-panel .help-body{max-height:none; overflow:visible}
+  #app > section.panel.help-panel .help-back{position:sticky; bottom:calc(env(safe-area-inset-bottom,0px) + 8px); z-index:2}
+}
+
+/* ---------- Police ledger (পুলিশের হিসাব খাতা) v2 ---------- */
+.lg-top{text-align:center;margin-bottom:6px}
+.lg-top h2{margin:2px 0 4px}
+.lg-police{margin:0 0 2px;color:var(--ink-soft);font-size:.92rem}
+.lg-police b{color:var(--ink)}
+.lg-intro{margin:6px auto 12px;max-width:34ch;color:var(--ink-soft);font-size:.86rem;line-height:1.6}
+.lg-sec{background:#fffdf5;border:1.5px dashed var(--stitch);border-radius:16px;padding:10px 12px 6px;margin:0 0 12px}
+.lg-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.lg-head .ico{width:22px;height:22px;flex:0 0 22px;color:var(--leaf)}
+.lg-head .ico svg{width:100%;height:100%}
+.lg-title{font-weight:800;color:var(--ink);font-size:1rem;line-height:1.2}
+.lg-sub{font-size:.8rem;color:var(--ink-soft);margin-top:2px}
+.lg-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;min-height:44px}
+.lg-label{font-weight:700;color:var(--ink);font-size:.93rem;min-width:0;flex:1}
+.lg-ctl{flex:0 0 auto}
+.lg-ctl .lg-amt{width:84px;margin:0;padding:8px 6px;font-size:1rem;border-radius:12px;border:2px solid var(--stitch);background:#fff;text-align:center}
+.lg-ctl .lg-amt:focus{outline:none;border-color:var(--leaf);box-shadow:0 0 0 3px var(--mint)}
+.lg-hint{font-size:.8rem;color:var(--ink-soft);margin:-2px 0 6px 2px;min-height:0}
+.lg-hint:empty{display:none}
+.lg-stepper{display:flex;align-items:center;gap:6px;background:var(--cream);border:2px solid var(--stitch);border-radius:999px;padding:3px}
+.lg-step{width:36px;height:36px;border-radius:50%;border:none;background:var(--leaf);color:#fff;font-size:1.25rem;font-weight:700;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.lg-step:active{transform:scale(.94)}
+.lg-step:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.lg-num{min-width:34px;text-align:center;font-weight:800;font-size:1.1rem;color:var(--ink)}
+.lg-check{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.88rem;color:var(--ink-soft);font-weight:600;white-space:nowrap}
+.lg-empty{color:var(--ink-soft);font-size:.88rem;padding:6px 2px 8px}
