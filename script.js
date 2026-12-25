@@ -19,6 +19,7 @@ const ICON = {
   target:   SVG('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'),
   trophy:   SVG('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/>'),
   plus:     SVG('<path d="M12 5v14M5 12h14"/>'),
+  magnify:  SVG('<circle cx="10" cy="10" r="6"/><path d="M14.5 14.5L21 21"/>'),
   minus:    SVG('<path d="M5 12h14"/>'),
   leaf:     SVG('<path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14z"/><path d="M5 19L13 11"/>'),
   enter:    SVG('<path d="M20 6v6H6"/><path d="M10 9l-4 3 4 3"/>'),
@@ -62,7 +63,7 @@ const MENU = [
   {key:'help',   label:'কীভাবে খেলবেন',   ic:'help'}
 ];
 
-function freshState(){ return { screen:'welcome', total:0, kCount:0, hasDoctor:false, players:[], round:1 }; }
+function freshState(){ return { screen:'welcome', total:0, kCount:0, hasDoctor:false, invMin:1, players:[], round:1 }; }
 let state = freshState();
 let menuIdx = 0;
 const app = document.getElementById('app');
@@ -72,12 +73,13 @@ function panel(html, extra=''){ return `<section class="panel ${extra}">${html}<
 let menuOpen = false;
 function render(){
   menuOpen = false;
+  stopInvestigation();
   const map = {
     welcome:renderWelcome, help:renderHelp, settings:renderSettings, bye:renderBye, noSave:renderSaves, saves:renderSaves,
     saveName:renderSaveName, exitConfirm:renderExitConfirm,
     setupCount:renderSetupCount, setupRoles:renderSetupRoles, setupNames:renderSetupNames, setupReady:renderSetupReady,
     character:renderCharacter,
-    roundRoles:renderRoundRoles, distribution:renderDistribution, results:renderResults
+    roundRoles:renderRoundRoles, investigation:renderInvestigation, distribution:renderDistribution, results:renderResults
   };
   removeBackFab();
   (map[state.screen]||renderWelcome)();
@@ -323,7 +325,9 @@ function clampRoles(){
   const pool = state.total - FIXED_ROLES - doctorCount();
   if(!state.kCount) state.kCount = Math.max(1, Math.floor(pool/3));
   state.kCount = Math.min(Math.max(1, state.kCount), Math.max(1, kidnapperMax()));
+  state.invMin = Math.min(INV_MAX, Math.max(INV_MIN, state.invMin || INV_MIN));
 }
+const INV_MIN = 1, INV_MAX = Infinity;   // তদন্তের সময় (মিনিট), কোনো উপরের সীমা নেই
 
 function ensurePlayers(){
   if(state.players.length !== state.total){
@@ -407,8 +411,18 @@ function renderSetupRoles(){
       <div class="role-row locked">
         <span class="rname">${icon('nani')} দাদি</span><span class="rval">${bn(1)} জন</span>
       </div>
-      <div class="role-row locked">
-        <span class="rname">${icon('police')} পুলিশ</span><span class="rval">${bn(1)} জন</span>
+      <div class="role-group">
+        <div class="role-row locked">
+          <span class="rname">${icon('police')} পুলিশ</span><span class="rval">${bn(1)} জন</span>
+        </div>
+        <div class="role-row sub">
+          <span class="rname">${icon('magnify')} তদন্তের সময়</span>
+          <div class="stepper">
+            <button type="button" id="invMinus" ${state.invMin<=INV_MIN?'disabled':''} aria-label="কমান">${icon('minus')}</button>
+            <span class="val">${bn(state.invMin)} মিনিট</span>
+            <button type="button" id="invPlus" ${state.invMin>=INV_MAX?'disabled':''} aria-label="বাড়ান">${icon('plus')}</button>
+          </div>
+        </div>
       </div>
       <div class="role-row">
         <label class="rname rlabel">
@@ -438,6 +452,8 @@ function renderSetupRoles(){
   if(dt) dt.onchange = e=>{ state.hasDoctor = e.target.checked; rerender(renderSetupRoles); };
   document.getElementById('kMinus').onclick = ()=>{ state.kCount--; rerender(renderSetupRoles); };
   document.getElementById('kPlus').onclick  = ()=>{ state.kCount++; rerender(renderSetupRoles); };
+  document.getElementById('invMinus').onclick = ()=>{ state.invMin--; rerender(renderSetupRoles); };
+  document.getElementById('invPlus').onclick  = ()=>{ state.invMin++; rerender(renderSetupRoles); };
   document.getElementById('next').onclick = ()=>{
     clampRoles();
     if(grandchildCount() < 1) return;
@@ -476,6 +492,7 @@ function renderSetupReady(){
     ['মোট খেলোয়াড়', bn(state.total)],
     ['দাদি', bn(1)],
     ['পুলিশ', bn(1)],
+    ['তদন্তের সময়', bn(state.invMin) + ' মিনিট'],
     ['হাতুড়ে ডাক্তার', state.hasDoctor ? bn(1) : 'নেই'],
     ['ছেলেধরা', bn(state.kCount)],
     ['নাতি-নাতনি', bn(grandchildCount())]
@@ -557,7 +574,73 @@ function renderRoundRoles(){
       rerender(renderRoundRoles);
     };
   });
-  document.getElementById('next1').onclick = ()=>{ if(ready){ state.screen='distribution'; render(); } };
+  document.getElementById('next1').onclick = ()=>{ if(ready){ state.screen='investigation'; render(); } };
+  wireBack();
+}
+
+/* Step 1b: পুলিশি তদন্ত. Countdown from the minutes chosen in setup. Alarm when time ends. "তদন্ত শেষ" is always available. */
+let invTimer = null, invAudio = null, invEndAt = 0;
+const bnDigits = s => String(s).replace(/\d/g, d => BN_DIGITS[+d]);
+const fmtClock = sec => `${bnDigits(String(Math.floor(sec/60)).padStart(2,'0'))}:${bnDigits(String(sec%60).padStart(2,'0'))}`;
+
+function stopInvestigation(){
+  if(invTimer){ clearInterval(invTimer); invTimer = null; }
+  if(invAudio){ invAudio.close().catch(()=>{}); invAudio = null; }
+}
+
+// Six bell strikes: টুং টুং টুং টুং টুং টুং
+function ringAlarm(){
+  if(!invAudio) return;
+  const ctx = invAudio;
+  if(ctx.state === 'suspended') ctx.resume().catch(()=>{});
+  for(let i=0;i<6;i++){
+    const t = ctx.currentTime + i*0.6;
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.value = 1320;
+    osc.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.5, t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+0.5);
+    osc.start(t); osc.stop(t+0.55);
+  }
+}
+
+function renderInvestigation(){
+  stopInvestigation();
+  const total = Math.max(1, state.invMin || 1) * 60;
+  invEndAt = Date.now() + total*1000;
+  try { invAudio = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ invAudio = null; }
+  app.innerHTML = roundCard(`
+    <h2>পুলিশি তদন্ত চলছে</h2>
+    <div class="inv-scene" aria-hidden="true">
+      <div class="inv-suspects">${icon('child')}${icon('kidnap')}${icon('child')}</div>
+      <div class="inv-glass">${ICON.magnify}</div>
+    </div>
+    <p class="muted" style="text-align:center">পুলিশ চুপিচুপি সবার দিকে নজর রাখছে…</p>
+    <div class="inv-clock" id="invClock">${fmtClock(total)}</div>
+    <p class="muted count-line" id="invMsg">বাকি সময়</p>
+  `, `
+    <button class="btn" id="invDone">${icon('safe')} তদন্ত শেষ</button>
+  `, 'roundRoles');
+
+  const tick = () => {
+    const left = Math.max(0, Math.ceil((invEndAt - Date.now())/1000));
+    const clock = document.getElementById('invClock');
+    if(!clock) return stopInvestigation();
+    clock.textContent = fmtClock(left);
+    if(left <= 0){
+      clearInterval(invTimer); invTimer = null;
+      clock.classList.add('ring');
+      document.getElementById('invMsg').textContent = 'তদন্ত শেষ!';
+      ringAlarm();
+    }
+  };
+  invTimer = setInterval(tick, 250);
+
+  document.getElementById('invDone').onclick = ()=>{
+    stopInvestigation();
+    state.screen = 'distribution'; render();
+  };
   wireBack();
 }
 
