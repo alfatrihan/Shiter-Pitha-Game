@@ -7,7 +7,7 @@ const ICON = {
   pitha:    SVG('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/>'),
   nani:     SVG('<circle cx="12" cy="9" r="4"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/><path d="M9 4.5a3 3 0 0 1 6 0"/>'),
   police:   SVG('<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>'),
-  doctor:   SVG('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
+  doctor:   SVG('<path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/>'),
   child:    SVG('<circle cx="12" cy="7" r="3"/><path d="M8 21v-5a4 4 0 0 1 8 0v5"/>'),
   kidnap:   SVG('<path d="M5 20c0-7 3-13 7-13s7 6 7 13"/><circle cx="9.5" cy="12.5" r=".8" fill="currentColor"/><circle cx="14.5" cy="12.5" r=".8" fill="currentColor"/><path d="M10 16h4"/>'),
   poison:   SVG('<path d="M9 3h6M10 3v4l-4.5 7A4 4 0 0 0 9 21h6a4 4 0 0 0 3.5-7L14 7V3"/><path d="M8 15h8"/>'),
@@ -63,7 +63,7 @@ const MENU = [
   {key:'help',   label:'কীভাবে খেলবেন',   ic:'help'}
 ];
 
-function freshState(){ return { screen:'welcome', total:0, kCount:0, hasDoctor:false, invMin:1, players:[], round:1 }; }
+function freshState(){ return { screen:'welcome', total:4, kCount:0, hasDoctor:false, invMin:1, players:[], round:1 }; }
 let state = freshState();
 let menuIdx = 0;
 const app = document.getElementById('app');
@@ -380,21 +380,77 @@ function setupCard(step, body, foot, backTo){
 }
 
 function renderSetupCount(){
+  const start = state.total >= MIN_PLAYERS ? state.total : MIN_PLAYERS;
   app.innerHTML = setupCard(1, `
-    <label for="totalInput">কতজন খেলা শুরু করতে চাও?</label>
-    <input type="text" inputmode="numeric" id="totalInput" value="${state.total?bn(state.total):''}" placeholder="যেমনঃ ১২">
-    <div id="err" class="error"></div>
+    <div class="count-pick">
+      <p class="count-title">কতজন খেলা শুরু করতে চাও?</p>
+      <div class="count-stepper">
+        <button type="button" id="cMinus" class="count-btn" aria-label="কমান" ${start<=MIN_PLAYERS?'disabled':''}>${icon('minus')}</button>
+        <input type="text" inputmode="numeric" id="totalInput" class="count-val" value="${bn(start)}" aria-label="খেলোয়াড় সংখ্যা">
+        <button type="button" id="cPlus" class="count-btn" aria-label="বাড়ান">${icon('plus')}</button>
+      </div>
+      <div id="people" class="count-people" aria-hidden="true"></div>
+      <p class="count-hint">সর্বনিম্ন ${bn(MIN_PLAYERS)} জন · সংখ্যার ওপর চেপে লিখেও বদলাতে পারবেন</p>
+      <div id="err" class="error"></div>
+    </div>
   `, `
     <button class="btn" id="next">${icon('play')} পরবর্তী</button>
     <button class="btn ghost" id="home">${icon('home')} মূল মেনুতে</button>
   `);
+
+  const inp = document.getElementById('totalInput');
+  const minus = document.getElementById('cMinus');
+  const plus = document.getElementById('cPlus');
+  const err = document.getElementById('err');
+  let cur = start;
+  const people = document.getElementById('people');
+  // one small figure per player, up to 15; more players than that show no extra figures
+  const drawPeople = n => {
+    const show = Math.min(n, 15);
+    people.innerHTML = Array.from({length:show}, ()=>icon('child')).join('');
+  };
+  drawPeople(start);
+
+  // set the count, keep it at or above the minimum, and refresh the controls
+  const setCount = v => {
+    cur = Math.max(MIN_PLAYERS, v);
+    state.total = cur;
+    inp.value = bn(cur);
+    minus.disabled = cur <= MIN_PLAYERS;
+    err.textContent = '';
+    drawPeople(cur);
+  };
+
+  minus.onclick = ()=> setCount(cur - 1);
+  plus.onclick  = ()=> setCount(cur + 1);
+
+  // typing: accept any number; a valid number updates the controls straight away
+  inp.oninput = ()=>{
+    const v = readNum('totalInput');
+    if(!isNaN(v)){
+      cur = v;
+      state.total = v;
+      minus.disabled = v <= MIN_PLAYERS;
+      err.textContent = v < MIN_PLAYERS ? `কমপক্ষে ${bn(MIN_PLAYERS)} জন খেলোয়াড় দরকার।` : '';
+      if(v >= 1 && v <= 99) drawPeople(v);
+    }
+  };
+  // leaving the box: put back a valid number (never below the minimum)
+  inp.onblur = ()=>{
+    const v = readNum('totalInput');
+    setCount(isNaN(v) ? cur : v);
+  };
+  inp.onkeydown = e=>{ if(e.key === 'Enter') inp.blur(); };
+
   document.getElementById('next').onclick=()=>{
     const v = readNum('totalInput');
-    if(!v || v < MIN_PLAYERS){
-      document.getElementById('err').textContent = `কমপক্ষে ${bn(MIN_PLAYERS)} জন খেলোয়াড় দরকার।`;
+    const n = isNaN(v) ? cur : v;
+    if(n < MIN_PLAYERS){
+      setCount(MIN_PLAYERS);
+      err.textContent = `কমপক্ষে ${bn(MIN_PLAYERS)} জন খেলোয়াড় দরকার।`;
       return;
     }
-    state.total = v;
+    state.total = n;
     state.screen = 'setupRoles'; render();
   };
   document.getElementById('home').onclick=()=>{ state.screen='welcome'; render(); };
@@ -406,48 +462,69 @@ function renderSetupRoles(){
   const docOk = canHaveDoctor();
   const minusOff = state.kCount <= 1;
   const plusOff = state.kCount >= kidnapperMax();
+  const badge = name => `<span class="rbadge">${icon(name)}</span>`;
   app.innerHTML = setupCard(2, `
-    <div class="role-list">
-      <div class="role-row locked">
-        <span class="rname">${icon('nani')} দাদি</span><span class="rval">${bn(1)} জন</span>
+    <div class="role-stack">
+
+      <div class="rgroup-title">বিশেষ ভূমিকা</div>
+
+      <div class="rcard fixed">
+        ${badge('nani')}
+        <div class="rtext"><div class="rtitle">দাদি</div><div class="rsub">গেমের বিচারক</div></div>
+        <div class="rright"><span class="rfixed">${bn(1)} জন</span></div>
       </div>
-      <div class="role-group">
-        <div class="role-row locked">
-          <span class="rname">${icon('police')} পুলিশ</span><span class="rval">${bn(1)} জন</span>
+
+      <div class="rcard fixed police">
+        <div class="rmain">
+          ${badge('police')}
+          <div class="rtext"><div class="rtitle">পুলিশ</div><div class="rsub">আসল-নকল খুঁজে দাদিকে জানায়</div></div>
+          <div class="rright"><span class="rfixed">${bn(1)} জন</span></div>
         </div>
-        <div class="role-row sub">
-          <span class="rname">${icon('magnify')} তদন্তের সময়</span>
-          <div class="stepper">
+        <div class="rsubrow">
+          <span class="rsubname">${icon('magnify')} তদন্তের সময়</span>
+          <div class="rstep">
             <button type="button" id="invMinus" ${state.invMin<=INV_MIN?'disabled':''} aria-label="কমান">${icon('minus')}</button>
-            <span class="val">${bn(state.invMin)} মিনিট</span>
+            <span class="rval">${bn(state.invMin)} মিনিট</span>
             <button type="button" id="invPlus" ${state.invMin>=INV_MAX?'disabled':''} aria-label="বাড়ান">${icon('plus')}</button>
           </div>
         </div>
       </div>
-      <div class="role-row">
-        <label class="rname rlabel">
-          <input type="checkbox" id="docToggle" ${state.hasDoctor?'checked':''} ${docOk?'':'disabled'}>
-          ${icon('doctor')} হাতুড়ে ডাক্তার
+
+      <div class="rcard ${state.hasDoctor?'on':''} ${docOk?'':'disabled'}">
+        ${badge('doctor')}
+        <label class="rtext rlabel">
+          <div class="rtitle">হাতুড়ে ডাক্তার</div>
+          <div class="rsub">ঐচ্ছিক চরিত্র</div>
         </label>
-        <span class="rval">${state.hasDoctor?bn(1)+' জন':'নেই'}</span>
+        <div class="rright">
+          <input type="checkbox" id="docToggle" class="rcheck" ${state.hasDoctor?'checked':''} ${docOk?'':'disabled'} aria-label="হাতুড়ে ডাক্তার">
+        </div>
       </div>
-      <div class="role-row">
-        <span class="rname">${icon('kidnap')} ছেলেধরা</span>
-        <div class="stepper">
+
+      <div class="rgroup-title">বাকি খেলোয়াড়</div>
+
+      <div class="rcard">
+        ${badge('kidnap')}
+        <div class="rtext"><div class="rtitle">ছেলেধরা</div><div class="rsub">নাতি-নাতনির ছদ্মবেশে লুকিয়ে থাকে</div></div>
+        <div class="rright rstep">
           <button type="button" id="kMinus" ${minusOff?'disabled':''} aria-label="কমান">${icon('minus')}</button>
-          <span class="val">${bn(state.kCount)}</span>
+          <span class="rval">${bn(state.kCount)}</span>
           <button type="button" id="kPlus" ${plusOff?'disabled':''} aria-label="বাড়ান">${icon('plus')}</button>
         </div>
       </div>
-      <div class="role-row auto">
-        <span class="rname">${icon('child')} নাতি-নাতনি (আসল)</span>
-        <span class="rval">${bn(g)} জন <span class="tag">স্বয়ংক্রিয়</span></span>
+
+      <div class="rcard auto">
+        ${badge('child')}
+        <div class="rtext"><div class="rtitle">নাতি-নাতনি</div><div class="rsub">নিরীহ, দাদির আসল নাতি-নাতনি</div></div>
+        <div class="rright"><span class="rval">${bn(g)} জন</span></div>
       </div>
+
     </div>
-    ${docOk ? '' : `<p class="muted" style="margin-top:10px">হাতুড়ে ডাক্তার রাখতে কমপক্ষে ${bn(MIN_PLAYERS+1)} জন লাগবে।</p>`}
+    ${docOk ? '' : `<p class="rnote">হাতুড়ে ডাক্তার রাখতে কমপক্ষে ${bn(MIN_PLAYERS+1)} জন লাগবে।</p>`}
   `, `
     <button class="btn" id="next">${icon('play')} পরবর্তী</button>
   `, 'setupCount');
+
   const dt = document.getElementById('docToggle');
   if(dt) dt.onchange = e=>{ state.hasDoctor = e.target.checked; rerender(renderSetupRoles); };
   document.getElementById('kMinus').onclick = ()=>{ state.kCount--; rerender(renderSetupRoles); };
@@ -488,19 +565,29 @@ function renderSetupNames(){
 
 function renderSetupReady(){
   ensurePlayers();
-  const rows = [
-    ['মোট খেলোয়াড়', bn(state.total)],
-    ['দাদি', bn(1)],
-    ['পুলিশ', bn(1)],
-    ['তদন্তের সময়', bn(state.invMin) + ' মিনিট'],
-    ['হাতুড়ে ডাক্তার', state.hasDoctor ? bn(1) : 'নেই'],
-    ['ছেলেধরা', bn(state.kCount)],
-    ['নাতি-নাতনি', bn(grandchildCount())]
-  ].map(([k,v])=>`<div class="role-row"><span class="rname">${k}</span><span class="rval">${v}</span></div>`).join('');
+  const tile = (ic, label, value, cls='') =>
+    `<div class="ready-tile ${cls}">
+       <span class="rt-ico">${icon(ic)}</span>
+       <span class="rt-label">${label}</span>
+       <span class="rt-value">${value}</span>
+     </div>`;
+  // police and its investigation time sit side by side; every tile has the same colour
+  const tiles = [
+    tile('police', 'পুলিশ', bn(1)),
+    tile('magnify', 'তদন্তের সময়', bn(state.invMin) + ' মিনিট'),
+    tile('nani', 'দাদি', bn(1)),
+    tile('doctor', 'হাতুড়ে ডাক্তার', state.hasDoctor ? bn(1) : 'নেই', state.hasDoctor ? '' : 'off'),
+    tile('kidnap', 'ছেলেধরা', bn(state.kCount)),
+    tile('child', 'নাতি-নাতনি', bn(grandchildCount()))
+  ].join('');
   app.innerHTML = `<section class="panel game-panel setup-panel" data-back="setupNames">
     <div class="setup-scroll">
-      <h2>${icon('safe')} সেটআপ প্রস্তুত</h2>
-      <div class="role-list">${rows}</div>
+      <div class="ready-hero">
+        <span class="rh-label">${icon('safe')} সেটআপ প্রস্তুত</span>
+        <span class="rh-count">${bn(state.total)}</span>
+        <span class="rh-sub">জন খেলোয়াড়</span>
+      </div>
+      <div class="ready-grid">${tiles}</div>
     </div>
     <div class="setup-foot">
       <button class="btn" id="startR">${icon('play')} রাউন্ড ১ শুরু করুন</button>
@@ -579,63 +666,115 @@ function renderRoundRoles(){
 }
 
 /* Step 1b: পুলিশি তদন্ত. Countdown from the minutes chosen in setup. Alarm when time ends. "তদন্ত শেষ" is always available. */
-let invTimer = null, invAudio = null, invEndAt = 0;
+let invTimer = null, invAlarmTimer = null, invEndAt = 0, invTotal = 0;
 const bnDigits = s => String(s).replace(/\d/g, d => BN_DIGITS[+d]);
 const fmtClock = sec => `${bnDigits(String(Math.floor(sec/60)).padStart(2,'0'))}:${bnDigits(String(sec%60).padStart(2,'0'))}`;
 
+// The bell alarm is a small WAV file built in code (six strikes, টুং টুং টুং টুং টুং টুং).
+// A normal <audio> element plays on phones more reliably than a Web Audio context.
+function makeBellUrl(){
+  const sr = 22050, dur = 3.6, n = Math.floor(sr*dur);
+  const pcm = new Int16Array(n);
+  for(let k=0;k<6;k++){
+    const start = Math.floor(k*0.6*sr), len = Math.floor(0.55*sr);
+    for(let i=0;i<len && start+i<n;i++){
+      const t = i/sr;
+      const env = Math.exp(-t*9) * 0.7;
+      pcm[start+i] += Math.round(Math.sin(2*Math.PI*1320*t) * env * 32767);
+    }
+  }
+  const buf = new ArrayBuffer(44 + n*2), v = new DataView(buf);
+  const w = (o, str) => { for(let i=0;i<str.length;i++) v.setUint8(o+i, str.charCodeAt(i)); };
+  w(0,'RIFF'); v.setUint32(4, 36 + n*2, true); w(8,'WAVE');
+  w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true);
+  w(36,'data'); v.setUint32(40, n*2, true);
+  for(let i=0;i<n;i++) v.setInt16(44+i*2, Math.max(-32767, Math.min(32767, pcm[i])), true);
+  return URL.createObjectURL(new Blob([buf], {type:'audio/wav'}));
+}
+let bellAudio = null;
+try { bellAudio = new Audio(makeBellUrl()); bellAudio.preload = 'auto'; } catch(e){ bellAudio = null; }
+
 function stopInvestigation(){
   if(invTimer){ clearInterval(invTimer); invTimer = null; }
-  if(invAudio){ invAudio.close().catch(()=>{}); invAudio = null; }
+  if(invAlarmTimer){ clearInterval(invAlarmTimer); invAlarmTimer = null; }
+  if(bellAudio){ bellAudio.pause(); bellAudio.currentTime = 0; }
 }
 
-// Six bell strikes: টুং টুং টুং টুং টুং টুং
 function ringAlarm(){
-  if(!invAudio) return;
-  const ctx = invAudio;
-  if(ctx.state === 'suspended') ctx.resume().catch(()=>{});
-  for(let i=0;i<6;i++){
-    const t = ctx.currentTime + i*0.6;
-    const osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = 'sine'; osc.frequency.value = 1320;
-    osc.connect(g); g.connect(ctx.destination);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.5, t+0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t+0.5);
-    osc.start(t); osc.stop(t+0.55);
-  }
+  if(!bellAudio) return;
+  bellAudio.muted = false;
+  bellAudio.currentTime = 0;
+  bellAudio.play().catch(()=>{});
 }
+
+// Ink green -> red, linear in how far the timer has run down
+const mixInk = f => {
+  const a=[29,77,42], b=[162,59,59];
+  return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(',')})`;
+};
+const WARN = 30;   // last 30 seconds: colour fades to red and the digits jump
 
 function renderInvestigation(){
   stopInvestigation();
-  const total = Math.max(1, state.invMin || 1) * 60;
-  invEndAt = Date.now() + total*1000;
-  try { invAudio = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ invAudio = null; }
+  const mins = Math.max(1, state.invMin || 1);
+  invTotal = mins * 60;
+  invEndAt = Date.now() + invTotal*1000;
+
+  // Unlock the alarm now, while the tap that started this screen is still active.
+  if(bellAudio){
+    // silent unlock: play muted for an instant so the real alarm is allowed later, with no sound now
+    bellAudio.muted = true;
+    bellAudio.play().then(()=>{ bellAudio.pause(); bellAudio.currentTime = 0; bellAudio.muted = false; })
+      .catch(()=>{ bellAudio.muted = false; });
+  }
+
   app.innerHTML = roundCard(`
     <h2>পুলিশি তদন্ত চলছে</h2>
-    <div class="inv-scene" aria-hidden="true">
-      <div class="inv-suspects">${icon('child')}${icon('kidnap')}${icon('child')}</div>
+    <div class="inv-frame"><div class="inv-board" aria-hidden="true">
+      <div class="inv-thread"></div>
+      <div class="inv-cards">
+        <div class="inv-card c1"><div class="inv-flip">
+          <div class="inv-face front">?</div>
+          <div class="inv-face back">${icon('child')}</div>
+        </div></div>
+        <div class="inv-card c2 k"><div class="inv-flip">
+          <div class="inv-face front">?</div>
+          <div class="inv-face back">${icon('kidnap')}</div>
+        </div></div>
+        <div class="inv-card c3"><div class="inv-flip">
+          <div class="inv-face front">?</div>
+          <div class="inv-face back">${icon('child')}</div>
+        </div></div>
+      </div>
       <div class="inv-glass">${ICON.magnify}</div>
-    </div>
-    <p class="muted" style="text-align:center">পুলিশ চুপিচুপি সবার দিকে নজর রাখছে…</p>
-    <div class="inv-clock" id="invClock">${fmtClock(total)}</div>
-    <p class="muted count-line" id="invMsg">বাকি সময়</p>
+    </div></div>
+    <div class="inv-clock" id="invClock">${fmtClock(invTotal)}</div>
   `, `
     <button class="btn" id="invDone">${icon('safe')} তদন্ত শেষ</button>
   `, 'roundRoles');
 
   const tick = () => {
-    const left = Math.max(0, Math.ceil((invEndAt - Date.now())/1000));
     const clock = document.getElementById('invClock');
     if(!clock) return stopInvestigation();
-    clock.textContent = fmtClock(left);
-    if(left <= 0){
-      clearInterval(invTimer); invTimer = null;
-      clock.classList.add('ring');
-      document.getElementById('invMsg').textContent = 'তদন্ত শেষ!';
-      ringAlarm();
+    const left = Math.max(0, Math.ceil((invEndAt - Date.now())/1000));
+    if(left > 0){
+      clock.textContent = fmtClock(left);
+      clock.style.color = left > WARN ? mixInk(0) : mixInk(1 - left/WARN);
+      clock.classList.toggle('warn', left <= WARN);
+      return;
     }
+    clearInterval(invTimer); invTimer = null;
+    clock.textContent = 'তদন্ত সময় শেষ';
+    clock.style.color = '';
+    clock.classList.remove('warn');
+    clock.classList.add('done');
+    // keep ringing every 4 seconds until the button is pressed
+    ringAlarm();
+    invAlarmTimer = setInterval(ringAlarm, 4000);
   };
   invTimer = setInterval(tick, 250);
+  tick();
 
   document.getElementById('invDone').onclick = ()=>{
     stopInvestigation();
