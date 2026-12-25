@@ -25,7 +25,8 @@ const ICON = {
   play:     SVG('<path d="M7 5l12 7-12 7z"/>'),
   help:     SVG('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><circle cx="12" cy="17.5" r=".8" fill="currentColor"/>'),
   exit:     SVG('<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/>'),
-  home:     SVG('<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>')
+  home:     SVG('<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>'),
+  back:     SVG('<path d="M15 6l-6 6 6 6"/>')
 };
 const icon = (name, cls='') => `<span class="ico ${cls}">${ICON[name]||''}</span>`;
 
@@ -49,7 +50,7 @@ const verdictHTML = v => {
 };
 
 const MENU = [
-  {key:'play',   label:'খেলা শুরু করুন',  ic:'play'},
+  {key:'play',   label:'নতুন খেলা',        ic:'play'},
   {key:'resume', label:'আগের খেলা',       ic:'trophy'},
   {key:'help',   label:'কীভাবে খেলবেন',   ic:'help'}
 ];
@@ -68,6 +69,7 @@ function render(){
   };
   (map[state.screen]||renderWelcome)();
   saveGame();
+  syncHomeButton();
 }
 
 /* ---------- Saved game (so "আগের খেলা" can resume) ---------- */
@@ -210,7 +212,15 @@ function renderSetupCount(){
   document.getElementById('home').onclick=()=>{ state.screen='welcome'; render(); };
 }
 
+// A fixed "মেনুতে ফিরুন" button, always visible on top of every game screen (phone and PC).
+// Any older in-panel home buttons are removed so there is only one.
+// The floating back button has been removed; screens keep their own buttons.
+function addHomeButton(){ removeHomeButton(); }
+function removeHomeButton(){ const b=document.getElementById('home-fab'); if(b) b.remove(); }
+function syncHomeButton(){ removeHomeButton(); }
+
 function renderSetupRoles(){
+  saveGame();
   const remaining = state.total-3;
   app.innerHTML = panel(`
     <h2>বাকি ${bn(remaining)} জনকে ভাগ করুন</h2>
@@ -237,9 +247,11 @@ function renderSetupRoles(){
     state.players = Array.from({length:state.total},(_,i)=>({id:i,name:`খেলোয়াড় ${bn(i+1)}`,role:null,coin:null,total:0,verdict:null,roundScore:0}));
     state.screen='setupNames'; render();
   };
+  addHomeButton();
 }
 
 function renderSetupNames(){
+  saveGame();
   const rows = state.players.map(p=>`
     <div class="player-row">
       <input type="text" data-id="${p.id}" class="nameInput" value="${p.name}">
@@ -256,6 +268,7 @@ function renderSetupNames(){
     };
   });
   document.getElementById('b4').onclick=()=>{ state.screen='roundRoles'; render(); };
+  addHomeButton();
 }
 
 /* ---------- Game rounds ---------- */
@@ -269,6 +282,7 @@ function requiredCounts(){
 }
 
 function renderRoundRoles(){
+  saveGame();
   const req = requiredCounts(), cur = roleCounts();
   const rows = state.players.map(p=>`
     <div class="player-row">
@@ -296,9 +310,11 @@ function renderRoundRoles(){
   });
   const b5 = document.getElementById('b5');
   if(b5) b5.onclick=()=>{ if(allMatch){ state.screen='distribution'; render(); } };
+  addHomeButton();
 }
 
 function renderDistribution(){
+  saveGame();
   const target = state.players.filter(p=>p.role==='grandchild'||p.role==='kidnapper');
   // Mobile portrait: camera sweeps in first, then names reveal, then coin options appear. Runs once per round.
   const firstShow = state.introRound !== state.round;
@@ -334,6 +350,7 @@ function renderDistribution(){
   });
   const b6 = document.getElementById('b6');
   if(b6) b6.onclick=()=>{ if(allSet){ computeResults(); state.screen='results'; render(); } };
+  addHomeButton();
 }
 
 function computeResults(){

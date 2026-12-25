@@ -10,7 +10,7 @@ if (root && THREE) {
   const sky=document.createElement('canvas');sky.width=1024;sky.height=512;{const c=sky.getContext('2d'),g=c.createLinearGradient(0,0,0,512);
     [[0,'#93a8b9'],[.05,'#bac7cd'],[.12,'#e0e2de'],[1,'#d6dad6']].forEach(a=>g.addColorStop(...a));c.fillStyle=g;c.fillRect(0,0,1024,512);
     const glow=(x,y,rad,sx,sy,stops)=>{c.save();c.translate(x,y);c.scale(sx,sy);const r=c.createRadialGradient(0,0,0,0,0,rad);stops.forEach(a=>r.addColorStop(...a));c.fillStyle=r;c.beginPath();c.arc(0,0,rad,0,Math.PI*2);c.fill();c.restore();};
-    glow(205,26,70,1,1,[[0,'rgba(255,250,232,.95)'],[.13,'rgba(255,246,222,.85)'],[.2,'rgba(255,240,208,.35)'],[1,'rgba(255,238,205,0)']]);
+    
     [[120,40,90,.3],[430,25,120,.25],[640,70,150,.35],[870,45,110,.3],[980,100,130,.4],[330,105,160,.45]].forEach(([x,y,w,o])=>glow(x,y,w,1.6,.12,[[0,`rgba(244,246,246,${o})`],[1,'rgba(244,246,246,0)']]));}
   scene.background=new THREE.CanvasTexture(sky);scene.background.colorSpace=THREE.SRGBColorSpace;
   scene.fog = new THREE.FogExp2('#d6dad6', .024);
@@ -26,9 +26,9 @@ if (root && THREE) {
   renderer.shadowMap.autoUpdate = true;
   renderer.domElement.className = 'village-canvas'; root.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight('#dde8f0','#78705f',1.15));
-  const ambientFill = new THREE.AmbientLight('#e7e4d7', .38); scene.add(ambientFill);
-  const sun = new THREE.DirectionalLight('#fff0d4',1.75); sun.position.set(-10,9,5); sun.castShadow=true;
+  scene.add(new THREE.HemisphereLight('#dde8f0','#78705f',1.85));
+  const ambientFill = new THREE.AmbientLight('#e7e4d7', .5); scene.add(ambientFill);
+  const sun = new THREE.DirectionalLight('#fff0d4',0); /* sun removed: no directional sunlight, lighting comes from sky + ambient */ sun.position.set(-10,9,5); sun.castShadow=true;
   sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-0.00018; sun.shadow.normalBias=.025; sun.shadow.camera.left=-18; sun.shadow.camera.right=18; sun.shadow.camera.top=18; sun.shadow.camera.bottom=-18; scene.add(sun);
   const mat=(color,roughness=.88)=>new THREE.MeshStandardMaterial({color,roughness});
   const mats={grass:mat('#68794a'),earth:mat('#a17e59'),wall:mat('#d9bd91'),wall2:mat('#c5a477'),roof:mat('#80503a'),roof2:mat('#a96843'),wood:mat('#60402d'),dark:mat('#3b3029'),skin:mat('#a96f50'),skin2:mat('#c98d6b'),white:mat('#f5e8cf'),red:mat('#a94338'),blue:mat('#477c9d'),yellow:mat('#d7ae54'),green:mat('#4d8150'),leaf:mat('#3e6538'),leaf2:mat('#71804a'),clay:mat('#98513a'),metal:mat('#77817e'),rice:mat('#f0d79a')};
