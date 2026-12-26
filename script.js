@@ -28,6 +28,8 @@ const ICON = {
   minus:    SVG('<path d="M5 12h14"/>'),
   leaf:     SVG('<path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14z"/><path d="M5 19L13 11"/>'),
   enter:    SVG('<path d="M20 6v6H6"/><path d="M10 9l-4 3 4 3"/>'),
+  speakerOn:  SVG('<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>'),
+  speakerOff: SVG('<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5" opacity=".45"/>'),
   settings: SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'),
   play:     SVG('<path d="M7 5l12 7-12 7z"/>'),
   close:    SVG('<path d="M6 6l12 12M18 6L6 18"/>'),
@@ -90,6 +92,7 @@ let menuOpen = false;
 function render(){
   menuOpen = false;
   stopInvestigation();
+  if(state.screen !== 'help') stopRuleAudio();   // leaving the rules screen by any route stops its narration
   stopShuffle();
   const map = {
     welcome:renderWelcome, help:renderHelp, settings:renderSettings, bye:renderBye, noSave:renderSaves, saves:renderSaves,
@@ -396,7 +399,6 @@ function renderHelp(){
   const pts = (title, items) => `<p class="pts-title">${title}</p>${li(items)}`;
   const ptBlock = (title, rows) => `<div class="pt-block"><p class="pts-title">${title}</p>${rows.map(([l,v,c])=>`<div class="pt-row"><span>${l}</span><b class="${c}">${v}</b></div>`).join('')}</div>`;
   app.innerHTML = panel(`
-    <button type="button" class="help-x" id="helpX" aria-label="বন্ধ করুন">${icon('close')}</button>
     <h2>${icon('help')} খেলার নিয়ম</h2>
     <div class="help-body">
 
@@ -475,12 +477,45 @@ ${sec('siren','বাকি নিয়ম',li([
       ]))}
 
     </div>
-    <button class="btn help-back" id="back">${icon('home')} মেনুতে ফিরুন</button>
+    <div class="help-foot">
+      <button class="btn help-back" id="back">${icon('home')} মেনুতে ফিরুন</button>
+      <button type="button" class="help-sound" id="helpSound" aria-pressed="false" aria-label="অডিও চালু করুন">${icon('speakerOff')}</button>
+    </div>
   `, 'help-panel');
-  document.getElementById('back').onclick=()=>{ state.screen='welcome'; render(); };
-  // The × sits on the page, not inside the scrolling card, so it never moves.
-  const hx=document.getElementById('helpX'); app.appendChild(hx);
-  document.getElementById('helpX').onclick=()=>{ state.screen='welcome'; render(); };
+  document.getElementById('back').onclick=()=>{ stopRuleAudio(); state.screen='welcome'; render(); };
+  wireRuleSound();
+}
+
+/* Rules-screen narration: media/rules-audio.mp3. The button turns off by itself when the audio ends. */
+const RULE_AUDIO_SRC = 'media/rules-audio.mp3';
+let ruleAudio = null;
+function stopRuleAudio(){
+  if(ruleAudio){ ruleAudio.pause(); ruleAudio.currentTime = 0; }
+}
+function setRuleSound(on){
+  const b = document.getElementById('helpSound');
+  if(!b) return;
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.setAttribute('aria-label', on ? 'অডিও বন্ধ করুন' : 'অডিও চালু করুন');
+  b.innerHTML = icon(on ? 'speakerOn' : 'speakerOff');
+}
+function wireRuleSound(){
+  const b = document.getElementById('helpSound');
+  if(!b) return;
+  if(!ruleAudio){
+    try{
+      ruleAudio = new Audio(RULE_AUDIO_SRC);
+      ruleAudio.preload = 'auto';
+      ruleAudio.onended = ()=> setRuleSound(false);
+      ruleAudio.onerror = ()=> setRuleSound(false);
+    }catch(e){ ruleAudio = null; }
+  }
+  b.onclick = ()=>{
+    if(!ruleAudio) return;
+    if(!ruleAudio.paused){ stopRuleAudio(); setRuleSound(false); return; }
+    ruleAudio.play().then(()=> setRuleSound(true)).catch(()=> setRuleSound(false));
+  };
 }
 
 function renderSettings(){
@@ -579,6 +614,23 @@ function setupCard(step, body, foot, backTo){
   </section>`;
 }
 
+// Reads what the player typed in the count box and returns the new total.
+//   "8" -> 8      "4+2" -> 6      "4+" -> 5 (one more)
+//   "+" -> current + 1      "-" -> current - 1      "+3" -> current + 3
+// Returns NaN when nothing readable is there yet.
+const toEnKeep = s => String(s).replace(/[০-৯]/g, d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+function evalCount(raw, current){
+  let s = String(raw).replace(/\s/g,'');
+  if(s === '') return NaN;
+  let adj = 0;
+  while(/[+-]$/.test(s)){ adj += s.endsWith('+') ? 1 : -1; s = s.slice(0,-1); }
+  if(s === '') return current + adj;                       // only "+" or "-" typed
+  if(!/^[+-]?\d+([+-]\d+)*$/.test(s)) return NaN;
+  const relative = /^[+-]/.test(s);
+  const sum = s.match(/[+-]?\d+/g).reduce((x,t)=>x+parseInt(t,10), 0);
+  return (relative ? current : 0) + sum + adj;
+}
+
 function renderSetupCount(){
   const start = state.total >= MIN_PLAYERS ? state.total : MIN_PLAYERS;
   app.innerHTML = setupCard(1, `
@@ -624,20 +676,25 @@ function renderSetupCount(){
   minus.onclick = ()=> setCount(cur - 1);
   plus.onclick  = ()=> setCount(cur + 1);
 
-  // typing: accept any number; a valid number updates the controls straight away
+  // typing: show Bengali digits as the user types (English digits are converted),
+  // a '+' or '-' sign adds or takes away players: "৪+২" = 6, "+" = one more, "-" = one less
   inp.oninput = ()=>{
-    const v = readNum('totalInput');
+    const raw = toEnKeep(inp.value);
+    inp.value = bn(raw);
+    const v = evalCount(raw, cur);
     if(!isNaN(v)){
-      cur = v;
-      state.total = v;
-      minus.disabled = v <= MIN_PLAYERS;
       err.textContent = v < MIN_PLAYERS ? `কমপক্ষে ${bn(MIN_PLAYERS)} জন খেলোয়াড় দরকার।` : '';
-      if(v >= 1 && v <= 99) drawPeople(v);
+      if(/^\d+$/.test(raw)){
+        cur = v; state.total = v;
+        minus.disabled = v <= MIN_PLAYERS;
+        if(v >= 1 && v <= 99) drawPeople(v);
+      }
     }
   };
-  // leaving the box: put back a valid number (never below the minimum)
+  // leaving the box or Enter: finish the sum (a lone trailing '+' or '-' applies once)
   inp.onblur = ()=>{
-    const v = readNum('totalInput');
+    const raw = toEnKeep(inp.value);
+    const v = evalCount(raw, cur);
     setCount(isNaN(v) ? cur : v);
   };
   inp.onkeydown = e=>{ if(e.key === 'Enter') inp.blur(); };
@@ -787,7 +844,24 @@ document.addEventListener('pointerdown', e=>{
   if(sugMenuEl && !sugMenuEl.contains(e.target) && !e.target.closest('.sugBtn')) closeSugMenu();
 });
 
+// Keep the user's scroll place when the screen is redrawn (e.g. after picking a suggestion)
+const snapScroll = ()=>({
+  win: window.scrollY,
+  setup: document.querySelector('.setup-scroll')?.scrollTop ?? null,
+  list: document.querySelector('.name-list')?.scrollTop ?? null,
+  panel: document.querySelector('#app > section.panel')?.scrollTop ?? null,
+});
+const restoreScroll = snap=>{
+  const set = (sel,val)=>{ const el = document.querySelector(sel); if(el && val!==null) el.scrollTop = val; };
+  set('.setup-scroll', snap.setup); set('.name-list', snap.list); set('#app > section.panel', snap.panel);
+  window.scrollTo(0, snap.win);
+};
 function renderSetupNames(){
+  const snap = snapScroll();
+  renderSetupNamesInner();
+  restoreScroll(snap);
+}
+function renderSetupNamesInner(){
   ensurePlayers();
   const dupNow = dupIds();
   const rows = state.players.map(p=>{
@@ -797,7 +871,7 @@ function renderSetupNames(){
     return `
     <div class="player-row">
       <span class="pno">${bn(p.id+1)}</span>
-      <input type="text" data-id="${p.id}" class="nameInput${isDup?' dup':''}" value="${esc(custom)}" placeholder="${esc(DEFAULT_NAME(p.id))}" maxlength="30" title="${isDup?'এই নাম আগেই আছে':''}">
+      <input type="text" data-id="${p.id}" class="nameInput${isDup?' dup':''}" value="${esc(custom)}" placeholder="${esc(DEFAULT_NAME(p.id))}" maxlength="12" title="${isDup?'এই নাম আগেই আছে':''}">
       <button type="button" class="sugBtn${isOpen?' on':''}" data-id="${p.id}" aria-label="নাম বেছে নিন" aria-expanded="${isOpen}">${icon('list')}</button>
     </div>`;
   }).join('');
@@ -2112,7 +2186,7 @@ function pcJoinStep2(){
   const suggested = DEFAULT_NAME(state.players.length);
   const wrap = pcShell(`নতুন ${label}`, `
     <label class="pc-label" for="pcName">নতুন খেলোয়াড়ের নাম</label>
-    <input type="text" id="pcName" class="pc-input" maxlength="30" placeholder="${esc(suggested)}" autocomplete="off">
+    <input type="text" id="pcName" class="pc-input" maxlength="12" placeholder="${esc(suggested)}" autocomplete="off">
     <div class="pc-actions">
       <button type="button" class="btn ghost" id="pcBack">${icon('back')} ফিরে যান</button>
       <button type="button" class="btn" id="pcYes">${icon('userPlus')} যোগ করুন</button>

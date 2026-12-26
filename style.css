@@ -1430,3 +1430,184 @@ button, a, input, select, textarea, label,
   .pc-actions .btn,
   .res-change .btn{ font-size: clamp(.68rem, 3vw, .85rem); padding-left:5px; padding-right:5px; gap:4px }
 }
+
+/* Choice rows (দাদির পছন্দ + চরিত্র প্রকাশ): player name on the LEFT, the options on the RIGHT, all on one line. */
+.coin-row{
+  display:flex !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:10px;
+  margin-bottom:12px;
+}
+.coin-row > span:first-child{
+  flex:1 1 0;
+  min-width:0;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  line-height:1.25;
+  font-size:1rem;
+  text-align:left;
+}
+.coin-btns{
+  display:flex !important;
+  flex:0 0 auto;
+  gap:6px;
+  min-width:0;
+}
+.coin-btn{
+  flex:0 0 auto;
+  width:auto;
+  min-width:0;
+  justify-content:center;
+  white-space:nowrap;
+  padding:8px 10px;
+  font-size:clamp(.72rem, 3.2vw, .9rem);
+  gap:.3em;
+}
+.coin-btn svg{ flex:none; width:1em; height:1em; }
+
+/* Rules screen bottom row: "মেনুতে ফিরুন" stays on the LEFT, the round audio button on the RIGHT.
+   No outer box or border around the row. */
+.help-foot{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-top:12px;
+  background:none;
+  border:none;
+  box-shadow:none;
+}
+.help-foot .help-back{
+  flex:0 1 auto;
+  width:auto !important;
+  max-width:70%;
+  margin:0 !important;
+  position:relative !important;
+  bottom:auto !important;
+  box-shadow:none !important;
+  min-width:0;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  font-size:clamp(.8rem, 3.8vw, .95rem);
+}
+.help-sound{
+  flex:0 0 auto;
+  width:54px;
+  height:54px;
+  margin:0;
+  padding:0;
+  border:none;
+  border-radius:50%;
+  background:var(--cream-2);
+  color:var(--leaf-dark);
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+.help-sound svg{ width:27px; height:27px; }
+.help-sound.on{ background:var(--leaf); color:#fff; }
+@media (max-width:720px){
+  #app > section.panel.help-panel .help-foot{
+    position:sticky;
+    bottom:calc(env(safe-area-inset-bottom,0px) + 8px);
+    z-index:2;
+  }
+}
+
+/* Phones: keep the bottom row INSIDE the gold frame, not on top of it */
+@media (max-width:720px){
+  #app > section.panel.help-panel .help-foot{
+    margin-left:26px;
+    margin-right:26px;
+    bottom:calc(env(safe-area-inset-bottom,0px) + 26px);
+  }
+}
+
+
+
+/* Rules screen bottom row: sits in normal flow, aligned to the same side padding as the text above it */
+#app > section.panel.help-panel .help-foot,
+.panel.help-panel .help-foot{
+  position:relative !important;
+  bottom:auto !important;
+  left:auto !important;
+  right:auto !important;
+  z-index:auto;
+  margin:14px 40px 26px !important;
+  padding:0;
+  box-sizing:border-box;
+}
+
+/* ===== Rules screen: fixed bottom row, text never enters it ===== */
+:root{
+  --help-foot-size: 54px;   /* audio button diameter (adjust here) */
+  --help-icon-size: 28px;   /* speaker icon size inside the button (adjust here) */
+  --help-foot-gap: 12px;    /* space between the text and the bottom row */
+}
+#app > section.panel.help-panel,
+.panel.help-panel{
+  display:flex !important;
+  flex-direction:column !important;
+  overflow:hidden !important;
+}
+#app > section.panel.help-panel .help-body,
+.panel.help-panel .help-body{
+  flex:1 1 auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  overflow-y:auto !important;
+  scrollbar-width:none;
+  padding-bottom:var(--help-foot-gap);
+}
+#app > section.panel.help-panel .help-foot,
+.panel.help-panel .help-foot{
+  position:relative !important;
+  inset:auto !important;
+  flex:none !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  margin:0 40px 14px !important;
+  padding:var(--help-foot-gap) 0 0 !important;
+  background:var(--cream) !important;
+  box-sizing:border-box !important;
+}
+.help-sound{
+  width:var(--help-foot-size) !important;
+  height:var(--help-foot-size) !important;
+  box-shadow:0 4px 10px rgba(20,50,20,.14);
+}
+.help-sound .ico{width:var(--help-icon-size);height:var(--help-icon-size);display:inline-block}
+.help-sound .ico svg{width:100%;height:100%;stroke-width:2.2}
+.help-sound:active{transform:translateY(1px)}
+
+/* ===== Rules screen: outer stitched border is back; everything sits inside it ===== */
+#app:has(> section.panel.help-panel){ position:relative; }
+#app:has(> section.panel.help-panel)::before{
+  content:"" !important; display:block !important;
+  position:absolute !important; inset:10px !important;
+  border:2px solid var(--stitch) !important; border-radius:18px !important;
+  pointer-events:none; z-index:40;
+}
+/* Phone: no outer border on the rules screen, same as the other menus on phone */
+@media (max-width:720px){
+  #app:has(> section.panel.help-panel)::before{ display:none !important; }
+}
+/* keep the top-left menu button and the × inside the frame */
+.panel.help-panel .help-x{ top:26px !important; right:26px !important; }
+@media (max-width:720px){
+  #app > .help-x{ top:calc(env(safe-area-inset-top,0px) + 26px) !important; right:26px !important; }
+  #app > .home-fab{ top:calc(env(safe-area-inset-top,0px) + 26px) !important; left:26px !important; }
+}
+/* breathing room so the bottom row never touches the stitched frame */
+#app > section.panel.help-panel .help-foot,
+.panel.help-panel .help-foot{ margin-bottom:22px !important; }
+@media (max-width:720px){
+  #app > section.panel.help-panel .help-foot,
+  .panel.help-panel .help-foot{ margin-bottom:26px !important; }
+}
