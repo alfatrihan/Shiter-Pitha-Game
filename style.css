@@ -1611,3 +1611,62 @@ button, a, input, select, textarea, label,
   #app > section.panel.help-panel .help-foot,
   .panel.help-panel .help-foot{ margin-bottom:26px !important; }
 }
+
+/* ===== ফোনে ট্রান্সফার + ইম্পোর্ট ===== */
+.tr-wrap{ display:flex; flex-direction:column; gap:10px; }
+.tr-wrap h2 .ico, .tr-card h3 .ico{ vertical-align:-3px; }
+.tr-card{
+  background:#fffaf0; border:1.5px solid #e6d9b5; border-radius:16px; padding:12px 14px;
+}
+.tr-card h3{ margin:0 0 8px; font-size:1rem; color:var(--leaf, #2f6b2f); }
+.tr-kv{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:5px 0; border-bottom:1px dashed #eadfc2; font-size:.95rem; }
+.tr-kv:last-child{ border-bottom:0; }
+.tr-kv span{ color:#5b5b4a; }
+.tr-kv b{ text-align:right; }
+.tr-row{
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:8px;
+  padding:8px 0; border-bottom:1px solid #eadfc2;
+}
+.tr-row:last-child{ border-bottom:0; }
+.tr-row.gone .tr-name{ text-decoration:line-through; opacity:.6; }
+.tr-no{ color:#7a7a66; min-width:1.6em; }
+.tr-name{ min-width:0; overflow-wrap:anywhere; font-weight:600; }
+.tr-score{ font-weight:700; color:var(--leaf, #2f6b2f); }
+.tr-status{
+  display:inline-flex; align-items:center; gap:4px; border:0; border-radius:999px;
+  padding:5px 10px; font-size:.8rem; font-family:inherit; white-space:nowrap; cursor:default;
+}
+button.tr-status{ cursor:pointer; }
+.tr-status.play{ background:#dff1d6; color:#2f6b2f; }
+.tr-status.leave{ background:#f6dede; color:#9b2f2f; }
+.tr-status .ico{ width:14px; height:14px; }
+.tr-code{
+  width:100%; box-sizing:border-box; resize:vertical; font-family:monospace; font-size:.78rem;
+  padding:8px; border-radius:12px; border:1.5px solid #e6d9b5; background:#fffdf6; color:#333;
+  word-break:break-all;
+}
+.tr-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.tr-actions .btn{ flex:1 1 auto; }
+.tr-msg{ min-height:1.2em; margin:6px 0 0; text-align:center; font-size:.9rem; }
+#impCode{ margin-top:4px; }
+#impStart{ width:100%; margin-top:6px; }
+#impCancel{ width:100%; }
+
+/* ===== QR code on the transfer screen and the scanner ===== */
+.tr-qr-card{ text-align:center; padding:14px; }
+.tr-qr{ display:flex; align-items:center; justify-content:center; min-height:200px; }
+.tr-qr-svg{ width:min(260px, 74vw); height:auto; display:block; margin:0 auto; border-radius:10px; }
+.tr-details{ margin-top:10px; }
+.tr-details summary{ cursor:pointer; color:var(--leaf, #2f6b2f); font-weight:600; text-align:center; padding:6px; }
+.tr-scan{
+  position:fixed; inset:0; z-index:200; background:rgba(20,30,20,.72);
+  display:flex; align-items:center; justify-content:center; padding:20px; box-sizing:border-box;
+}
+.tr-scan-box{
+  width:min(360px, 100%); background:#fff8e4; border-radius:20px; padding:16px;
+  display:flex; flex-direction:column; gap:10px; align-items:center; text-align:center;
+}
+.tr-scan-title{ margin:0; font-weight:700; color:var(--leaf, #2f6b2f); }
+.tr-scan video{ width:100%; aspect-ratio:1 / 1; object-fit:cover; border-radius:14px; background:#000; }
+.tr-scan-view{ width:100%; }
+.tr-scan-view video{ width:100%; aspect-ratio:1 / 1; object-fit:cover; border-radius:14px; background:#000; display:block; }

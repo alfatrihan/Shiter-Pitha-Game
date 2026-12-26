@@ -22,6 +22,8 @@ const ICON = {
   target:   SVG('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'),
   trophy:   SVG('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/>'),
   crown:    SVG('<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/><path d="M5 19h14"/>'),
+  transfer: SVG('<path d="M4 8h13l-3-3M20 16H7l3 3"/>'),
+  copy:     SVG('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>'),
   download: SVG('<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/>'),
   plus:     SVG('<path d="M12 5v14M5 12h14"/>'),
   magnify:  SVG('<circle cx="10" cy="10" r="6"/><path d="M14.5 14.5L21 21"/>'),
@@ -99,7 +101,7 @@ function render(){
     saveName:renderSaveName, exitConfirm:renderExitConfirm,
     setupCount:renderSetupCount, setupRoles:renderSetupRoles, setupNames:renderSetupNames, setupReady:renderSetupReady,
     doctorTreat:renderDoctorTreat, character:renderCharacter, policeLedger:renderPoliceLedger,
-    shuffle:renderShuffle, roundRoles:renderRoundRoles, investigation:renderInvestigation, distribution:renderDistribution, results:renderResults, scoreboard:renderScoreboard
+    shuffle:renderShuffle, roundRoles:renderRoundRoles, investigation:renderInvestigation, distribution:renderDistribution, results:renderResults, scoreboard:renderScoreboard, transfer:renderTransfer
   };
   removeBackFab();
   updateRoundTag();
@@ -131,7 +133,7 @@ function writeSaves(list){
 function saveNow(name){
   const now = new Date();
   const snap = {};
-  ['total','kCount','hasDoctor','players','retired','round','introRound'].forEach(k=>{ snap[k] = state[k]; });
+  ['total','kCount','hasDoctor','players','retired','round','introRound','doneSnap'].forEach(k=>{ snap[k] = state[k]; });
   snap.screen = state.returnTo || 'roundRoles';
   const entry = { id: Date.now(), name: (name||'').trim() || autoName(now), savedAt: now.getTime(), round: state.round, state: snap };
   writeSaves([entry, ...readSaves()]);
@@ -158,10 +160,11 @@ const HIST_KEY = 'shiterPithaHistory';
 const HIST_LIMIT = 50;
 const GAME_SCREENS = ['shuffle','roundRoles','investigation','doctorTreat','character','policeLedger','distribution','results'];
 let savesTab = 'saved';
+let importDraft = null;   // a code the user pasted on the import tab, after it was read
 
 function snapshotState(screen){
   const snap = { screen };
-  ['total','kCount','hasDoctor','players','retired','round','introRound','invMin'].forEach(k=>{ snap[k] = state[k]; });
+  ['total','kCount','hasDoctor','players','retired','round','introRound','invMin','doneSnap'].forEach(k=>{ snap[k] = state[k]; });
   return snap;
 }
 function autoSave(){
@@ -224,6 +227,7 @@ function renderSaves(){
   const tabs = `<div class="save-tabs" role="tablist">
       <button type="button" role="tab" class="save-tab ${savesTab==='saved'?'on':''}" data-tab="saved">${icon('save')} সংরক্ষিত খেলা</button>
       <button type="button" role="tab" class="save-tab ${savesTab==='history'?'on':''}" data-tab="history">${icon('trophy')} খেলার ইতিহাস</button>
+      <button type="button" role="tab" class="save-tab ${savesTab==='import'?'on':''}" data-tab="import">${icon('transfer')} ইম্পোর্ট</button>
     </div>`;
   let body;
   if(savesTab === 'saved'){
@@ -231,6 +235,8 @@ function renderSaves(){
     if(auto) rows.push(saveRow('auto', 'চলমান খেলা', [`রাউন্ড ${bn(auto.round)}`, 'স্বয়ংক্রিয় সেভ'], true, true));
     saved.forEach(e=>rows.push(saveRow(e.id, e.name, [`রাউন্ড ${bn(e.round)}`, esc(autoName(new Date(e.savedAt)))], true, true)));
     body = rows.length ? rows.join('') : `<p style="text-align:center">কোনো অসমাপ্ত খেলা নেই।</p>`;
+  } else if(savesTab === 'import'){
+    body = importBodyHTML();
   } else {
     body = hist.length ? hist.map(h=>{
       const top = h.board[0];
@@ -263,6 +269,7 @@ function renderSaves(){
       renderSaves();
     };
   });
+  if(savesTab === 'import') wireImport();
   wireBack();
 }
 function resumeAuto(){
@@ -322,12 +329,14 @@ function wireGameMenu(){
     const m = document.createElement('div');
     m.className = 'game-menu';
     m.innerHTML = `
+      <button type="button" class="game-menu-item" data-k="transfer">${icon('transfer')} ফোনে ট্রান্সফার</button>
       <button type="button" class="game-menu-item" data-k="exit">${icon('exit')} বের হই</button>
       <button type="button" class="game-menu-item" data-k="settings">${icon('settings')} সেটিং চেঞ্জ</button>`;
     m.querySelectorAll('button').forEach(x=>{
       x.onclick = ()=>{
         menuOpen = false;
-        if(x.dataset.k === 'exit') openOverlay('exitConfirm');
+        if(x.dataset.k === 'transfer'){ state.returnTo = state.screen; state.screen = 'transfer'; render(); }
+        else if(x.dataset.k === 'exit') openOverlay('exitConfirm');
         else if(x.dataset.k === 'settings'){ wireGameMenu(); openSettingsChange(); }
         else wireGameMenu();
       };
@@ -1642,6 +1651,7 @@ function renderResults(){
 }
 
 function startNextRound(){
+  state.doneSnap = snapOf(state);   // the game as it stood when this round was finished
   state.players.forEach(p=>{ p.role=null; p.coin=null; p.medicine=false; p.policeNote=null; p.cardSeen=null; p.handover=0; p.payToPolice=0; p.roundScore=0; p.baseTotal=undefined; p.verdict=null; });
   state.round++; state.pick = null; state.screen='shuffle'; render();
 }
@@ -2222,5 +2232,337 @@ function applyJoin(name, left){
   if(pcState.kind==='kidnapper') state.kCount += 1;
   if(pcState.kind==='doctor') state.hasDoctor = true;
   closePlayerChange();
+  render();
+}
+
+
+/* ===================== ফোনে ট্রান্সফার (export) ও ইম্পোর্ট ===================== */
+const TRANSFER_PREFIX = 'SHP1.';
+
+// Copy of the game at a given moment (roles included), so nothing is shared with the live state.
+function snapOf(src){
+  return JSON.parse(JSON.stringify({
+    round: src.round, total: src.total, kCount: src.kCount, hasDoctor: !!src.hasDoctor, invMin: src.invMin,
+    players: src.players || [], retired: src.retired || []
+  }));
+}
+
+// The game as it stood after the last FINISHED round.
+// - while a round is running: the copy taken when the previous round was finished
+// - on the results screen: the current state (this round is finished)
+// Players who left during the running round are shown as left; players who joined in it are shown as present.
+function completedBase(){
+  let base;
+  if(state.screen === 'results' || !state.doneSnap){
+    base = snapOf(state);
+    base.round = state.screen === 'results' ? state.round : Math.max(0, state.round - 1);
+  } else {
+    base = JSON.parse(JSON.stringify(state.doneSnap));
+  }
+  const done = base.round;
+  (state.retired || []).filter(r => (r.leftRound || 0) > done).forEach(r => {
+    const k = pcNorm(r.name);
+    base.players = base.players.filter(p => pcNorm(p.name) !== k);
+    if(!base.retired.some(x => pcNorm(x.name) === k)) base.retired.push({ name:r.name, total:r.total||0, leftRound:r.leftRound });
+  });
+  const baseIds = new Set(base.players.map(p => p.id));
+  (state.players || []).forEach(p => {
+    if(!baseIds.has(p.id) && (p.joinedRound || 0) > done)
+      base.players.push({ id:p.id, name:p.name, total:p.total||0, role:null, joined:true });
+  });
+  base.kCount = state.kCount;          // settings as they are now
+  base.hasDoctor = !!state.hasDoctor;
+  base.invMin = state.invMin;
+  base.total = base.players.length;
+  return base;
+}
+
+function buildPayload(base){
+  return {
+    v: 1,
+    round: base.round,
+    createdAt: Date.now(),
+    settings: { total: base.players.length, kCount: base.kCount || 0, hasDoctor: !!base.hasDoctor, invMin: base.invMin || INV_MIN },
+    players: base.players.map(p => ({ name: p.name || '', total: p.total || 0, role: p.role || null, joined: !!p.joined })),
+    retired: base.retired.map(r => ({ name: r.name || '', total: r.total || 0, leftRound: r.leftRound || base.round }))
+  };
+}
+
+const TRANSFER_PREFIX_Z = 'SHP2.';   // same data, deflate-compressed (shorter QR code)
+const b64urlEncode = bytes => {
+  let bin=''; bytes.forEach(x=>{ bin += String.fromCharCode(x); });
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+};
+const b64urlDecode = str => {
+  let b64 = String(str).replace(/-/g,'+').replace(/_/g,'/');
+  while(b64.length % 4) b64 += '=';
+  return Uint8Array.from(atob(b64), c=>c.charCodeAt(0));
+};
+async function streamThrough(bytes, transform){
+  const out = new Blob([bytes]).stream().pipeThrough(transform);
+  return new Uint8Array(await new Response(out).arrayBuffer());
+}
+async function encodeTransfer(payload){
+  const json = new TextEncoder().encode(JSON.stringify(payload));
+  if(typeof CompressionStream !== 'undefined'){
+    try{
+      const z = await streamThrough(json, new CompressionStream('deflate-raw'));
+      if(z.length < json.length) return TRANSFER_PREFIX_Z + b64urlEncode(z);
+    }catch(e){}
+  }
+  return TRANSFER_PREFIX + b64urlEncode(json);
+}
+async function decodeTransfer(text){
+  const t = String(text || '').replace(/\s+/g, '');
+  const compressed = t.startsWith(TRANSFER_PREFIX_Z);
+  if(!compressed && !t.startsWith(TRANSFER_PREFIX)) return { ok:false, err:'এটি এই গেমের কোড নয়।' };
+  try{
+    let bytes = b64urlDecode(t.slice(compressed ? TRANSFER_PREFIX_Z.length : TRANSFER_PREFIX.length));
+    if(compressed) bytes = await streamThrough(bytes, new DecompressionStream('deflate-raw'));
+    const p = JSON.parse(new TextDecoder().decode(bytes));
+    if(p.v !== 1 || !Array.isArray(p.players) || !p.settings || !p.players.length) throw new Error('shape');
+    return { ok:true, payload:{
+      v:1,
+      round: +p.round || 0,
+      settings: { total:+p.settings.total||0, kCount:+p.settings.kCount||0, hasDoctor:!!p.settings.hasDoctor, invMin:+p.settings.invMin||INV_MIN },
+      players: p.players.map(x => ({ name:String(x.name||'').slice(0,40), total:+x.total||0, role:x.role||null, joined:!!x.joined })),
+      retired: (p.retired || []).map(x => ({ name:String(x.name||'').slice(0,40), total:+x.total||0, leftRound:+x.leftRound||0 }))
+    }};
+  }catch(e){
+    return { ok:false, err:'কোডটি পড়া যাচ্ছে না। পুরো কোডটি ঠিকভাবে নিন।' };
+  }
+}
+
+// QR code as an SVG string (ECC level M). Returns '' if the text is too long for a QR code.
+function qrSVG(text){
+  try{
+    const q = new QRGEN(-1, QRECL.M);
+    q.addData(text); q.make();
+    const n = q.getModuleCount(), Q = 4, size = n + 2*Q;
+    let d = '';
+    for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(q.isDark(r,c)) d += `M${c+Q} ${r+Q}h1v1h-1z`;
+    return `<svg class="tr-qr-svg" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="কিউআর কোড"><rect width="${size}" height="${size}" fill="#fff"/><path fill="#1f3d1f" d="${d}"/></svg>`;
+  }catch(e){ return ''; }
+}
+
+// Shared summary block: settings, rounds, and the player list with scores and the "left" mark.
+function summaryRows(round, settings, players, retired, markFn){
+  const n = players.length, m = retired.length;
+  const grand = Math.max(0, n - FIXED_ROLES - (settings.hasDoctor ? 1 : 0) - settings.kCount);
+  return `
+    <div class="tr-card">
+      <h3>খেলার সেটিং</h3>
+      <div class="tr-kv"><span>তদন্তের সময়</span><b>${bn(settings.invMin)} মিনিট</b></div>
+      <div class="tr-kv"><span>দাদি · পুলিশ</span><b>${bn(1)} জন · ${bn(1)} জন</b></div>
+      <div class="tr-kv"><span>ছেলেধরা</span><b>${bn(settings.kCount)} জন</b></div>
+      <div class="tr-kv"><span>নাতি-নাতনি</span><b>${bn(grand)} জন</b></div>
+      <div class="tr-kv"><span>হাতুড়ে ডাক্তার</span><b>${settings.hasDoctor ? 'আছে' : 'নেই'}</b></div>
+    </div>
+    <div class="tr-card">
+      <h3>খেলার অবস্থা</h3>
+      <div class="tr-kv"><span>শেষ হওয়া রাউন্ড</span><b>${round ? bn(round) : 'এখনো শেষ হয়নি'}</b></div>
+      <div class="tr-kv"><span>পরের রাউন্ড</span><b>${bn(round + 1)}</b></div>
+      <div class="tr-kv"><span>মোট কতজন ছিল</span><b>${bn(n + m)} জন</b></div>
+      <div class="tr-kv"><span>বর্তমানে খেলছে</span><b>${bn(n)} জন</b></div>
+    </div>
+    <div class="tr-card">
+      <h3>খেলোয়াড়</h3>
+      ${players.map((p,i)=>{
+        const left = markFn ? markFn.isLeft(i) : false;
+        const tag = markFn
+          ? `<button type="button" class="tr-status ${left?'leave':'play'}" data-i="${i}">${icon(left?'userMinus':'userPlus')} ${left?'বের হয়েছে':'খেলছে'}</button>`
+          : `<span class="tr-status play">${icon('userPlus')} খেলছে</span>`;
+        return `<div class="tr-row ${left?'gone':''}"><span class="tr-no">${bn(i+1)}</span><span class="tr-name">${esc(p.name)}</span><span class="tr-score">${bn(p.total||0)}</span>${tag}</div>`;
+      }).join('')}
+      ${retired.map((r,j)=>`<div class="tr-row gone"><span class="tr-no">${bn(players.length+j+1)}</span><span class="tr-name">${esc(r.name)}</span><span class="tr-score">${bn(r.total||0)}</span><span class="tr-status leave">${icon('userMinus')} আগেই বের হয়েছে</span></div>`).join('')}
+    </div>`;
+}
+
+async function renderTransfer(){
+  const base = completedBase();
+  const payload = buildPayload(base);
+  app.innerHTML = `<section class="panel game-panel setup-panel" data-back="${esc(state.returnTo || 'roundRoles')}">
+    <div class="setup-scroll tr-wrap">
+      <h2>${icon('transfer')} ফোনে ট্রান্সফার</h2>
+      <p class="muted" style="text-align:center">অন্য ফোনের <b>আগের খেলা → ইম্পোর্ট</b> থেকে <b>QR স্ক্যান</b> করুন। সব তথ্য সেখানে চলে যাবে।</p>
+      <p class="muted" style="text-align:center">শেষ হওয়া রাউন্ড পর্যন্ত স্কোর নেওয়া হয়েছে।</p>
+      <div class="tr-card tr-qr-card">
+        <div id="trQR" class="tr-qr"><span class="muted">QR তৈরি হচ্ছে…</span></div>
+      </div>
+      ${summaryRows(payload.round, payload.settings, payload.players, payload.retired, null)}
+    </div>
+  </section>`;
+  wireBack();
+  const code = await encodeTransfer(payload);
+  if(!document.getElementById('trQR')) return;   // the player already left this screen
+  const svg = qrSVG(code);
+  document.getElementById('trQR').innerHTML = svg
+    ? svg
+    : `<span class="muted">এই খেলার তথ্য একটি QR কোডে ধরছে না।</span>`;
+}
+
+/* ---------- Import tab (in আগের খেলা) ---------- */
+function importBodyHTML(){
+  const head = `
+    <p class="muted" style="text-align:center">অন্য ফোনের "ফোনে ট্রান্সফার" স্ক্রিনের QR কোড স্ক্যান করুন।</p>
+    <div class="tr-actions">
+      <button type="button" class="btn" id="impScan">${icon('magnify')} ক্যামেরা দিয়ে স্ক্যান</button>
+      <button type="button" class="btn ghost" id="impPhoto">${icon('download')} QR-এর ছবি থেকে</button>
+    </div>
+    <input type="file" id="impPhotoInput" accept="image/*" hidden>
+    <p class="muted tr-msg" id="impErr"></p>`;
+  if(!importDraft) return head;
+  const d = importDraft, p = d.payload;
+  const active = p.players.filter((_,i)=>!d.left.has(i));
+  const ok = active.length >= MIN_PLAYERS;
+  return head + `
+    ${summaryRows(p.round, p.settings, p.players, p.retired, { isLeft: i => d.left.has(i) })}
+    <p class="muted" style="text-align:center">যে যে খেলোয়াড় এখন বের হয়ে গেছে, তার নামের পাশের চিহ্নে একবার চাপ দিন। সে বের হয়েছে বলে চিহ্নিত হবে।</p>
+    <p class="muted" style="text-align:center">এখন খেলছে <b>${bn(active.length)}</b> জন${ok ? '' : `। শুরু করতে কমপক্ষে ${bn(MIN_PLAYERS)} জন লাগবে।`}</p>
+    <button type="button" class="btn" id="impStart" ${ok ? '' : 'disabled'}>${icon('play')} এই খেলা শুরু করুন</button>
+    <button type="button" class="btn ghost" id="impCancel" style="margin-top:8px">${icon('back')} বাতিল</button>`;
+}
+
+function wireImport(){
+  const scanBtn = document.getElementById('impScan');
+  if(!scanBtn) return;
+  scanBtn.onclick = ()=> openScanner();
+  document.getElementById('impPhoto').onclick = ()=> document.getElementById('impPhotoInput').click();
+  document.getElementById('impPhotoInput').onchange = async e=>{
+    const f = e.target.files && e.target.files[0];
+    if(!f) return;
+    if(!('BarcodeDetector' in window)){ setImpErr(NO_SCAN_MSG); return; }
+    try{
+      const bmp = await createImageBitmap(f);
+      const codes = await new BarcodeDetector({ formats:['qr_code'] }).detect(bmp);
+      const hit = codes.find(c => c.rawValue && c.rawValue.startsWith('SHP'));
+      if(hit) importFromText(hit.rawValue); else setImpErr('ছবিতে QR কোড পাওয়া যায়নি।');
+    }catch(err){ setImpErr('ছবিটি পড়া যায়নি।'); }
+  };
+  document.querySelectorAll('.tr-status[data-i]').forEach(b=>{
+    b.onclick = ()=>{
+      if(!importDraft) return;
+      const i = +b.dataset.i;
+      if(importDraft.left.has(i)) importDraft.left.delete(i); else importDraft.left.add(i);
+      rerender(renderSaves);
+    };
+  });
+  const start = document.getElementById('impStart');
+  if(start) start.onclick = startImported;
+  const cancel = document.getElementById('impCancel');
+  if(cancel) cancel.onclick = ()=>{ importDraft = null; rerender(renderSaves); };
+}
+// Read a scanned code into the import preview.
+async function importFromText(text){
+  const r = await decodeTransfer(text);
+  if(!r.ok){ setImpErr(r.err); return false; }
+  importDraft = { payload: r.payload, left: new Set() };
+  rerender(renderSaves);
+  return true;
+}
+function setImpErr(msg){ const e = document.getElementById('impErr'); if(e) e.textContent = msg || ''; }
+
+const NO_SCAN_MSG = 'এই ব্রাউজারে ক্যামেরা দিয়ে QR পড়া যায় না। Chrome (Android, বা Chrome/Edge পিসি) ব্যবহার করুন।';
+
+// Camera scanner. Asks for camera permission when the button is pressed, then reads the QR live.
+function openScanner(){
+  const ov = document.createElement('div');
+  ov.className = 'tr-scan';
+  ov.innerHTML = `<div class="tr-scan-box">
+      <p class="tr-scan-title">QR কোডটি ক্যামেরার সামনে ধরুন</p>
+      <div class="tr-scan-view"><video playsinline muted></video></div>
+      <p class="muted tr-msg" id="scanMsg"></p>
+      <div class="tr-actions">
+        <button type="button" class="btn" id="scanStart">${icon('magnify')} ক্যামেরা চালু করুন</button>
+        <button type="button" class="btn ghost" id="scanClose">বন্ধ করুন</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  let stream = null, timer = null, done = false;
+  const msg = t => { const m = ov.querySelector('#scanMsg'); if(m) m.textContent = t || ''; };
+  const stop = ()=>{
+    done = true;
+    clearInterval(timer);
+    if(stream) stream.getTracks().forEach(t=>t.stop());
+    ov.remove();
+  };
+  ov.querySelector('#scanClose').onclick = stop;
+
+  // Explain the situation before asking for the camera.
+  if(!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    msg('ক্যামেরা ব্যবহার করতে গেমটি https বা localhost-এ চালাতে হবে।');
+    ov.querySelector('#scanStart').disabled = true;
+    return;
+  }
+  if(!('BarcodeDetector' in window)){
+    msg(NO_SCAN_MSG);
+    ov.querySelector('#scanStart').disabled = true;
+    return;
+  }
+
+  ov.querySelector('#scanStart').onclick = async ()=>{
+    const btn = ov.querySelector('#scanStart');
+    btn.disabled = true;
+    msg('ক্যামেরার অনুমতি চাওয়া হচ্ছে…');
+    try{
+      // This call is what makes the browser show the camera permission prompt.
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } }, audio: false
+      });
+    }catch(e){
+      const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+      msg(denied
+        ? 'ক্যামেরার অনুমতি দেওয়া হয়নি। ব্রাউজারের সাইট-সেটিংস থেকে ক্যামেরার অনুমতি দিয়ে আবার চেষ্টা করুন।'
+        : 'এই ফোনে ক্যামেরা খুঁজে পাওয়া যাচ্ছে না।');
+      btn.disabled = false;
+      return;
+    }
+    if(done){ stream.getTracks().forEach(t=>t.stop()); return; }
+    const v = ov.querySelector('video');
+    v.srcObject = stream;
+    try{ await v.play(); }catch(e){}
+    btn.remove();
+    msg('QR কোড খোঁজা হচ্ছে…');
+    const det = new BarcodeDetector({ formats:['qr_code'] });
+    let busy = false;
+    timer = setInterval(async ()=>{
+      if(done || busy || v.readyState < 2) return;
+      busy = true;
+      try{
+        const codes = await det.detect(v);
+        const hit = codes.find(c => c.rawValue && c.rawValue.startsWith('SHP'));
+        if(hit){ const text = hit.rawValue; stop(); importFromText(text); }
+      }catch(e){}
+      busy = false;
+    }, 250);
+  };
+}
+
+// Build the live game from the imported copy. The next round starts from the shuffle screen.
+function startImported(){
+  const d = importDraft;
+  if(!d) return;
+  const p = d.payload;
+  const activeRaw = p.players.filter((_,i)=>!d.left.has(i));
+  const leftNew = p.players.filter((_,i)=>d.left.has(i));
+  if(activeRaw.length < MIN_PLAYERS) return;
+  const ns = freshState();
+  ns.screen = 'shuffle';
+  ns.round = p.round + 1;
+  ns.invMin = p.settings.invMin;
+  ns.kCount = Math.max(0, p.settings.kCount - leftNew.filter(x=>x.role==='kidnapper').length);
+  ns.hasDoctor = p.settings.hasDoctor && !leftNew.some(x=>x.role==='doctor');
+  ns.players = activeRaw.map((x,i)=>({ id:i, name:x.name, role:null, coin:null, total:x.total, verdict:null, roundScore:0,
+    medicine:false, cardSeen:false, payToPolice:0, handover:0, joined:!!x.joined }));
+  ns.total = ns.players.length;
+  ns.retired = [
+    ...p.retired.map(r=>({ name:r.name, total:r.total, left:true, joined:false, leftRound:r.leftRound })),
+    ...leftNew.map(x=>({ name:x.name, total:x.total, left:true, joined:!!x.joined, leftRound:p.round }))
+  ];
+  state = Object.assign(freshState(), ns);
+  clampRoles();
+  importDraft = null;
+  savesTab = 'saved';
+  saveGame();
   render();
 }
