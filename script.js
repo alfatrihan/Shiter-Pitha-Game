@@ -30,6 +30,7 @@ const ICON = {
   enter:    SVG('<path d="M20 6v6H6"/><path d="M10 9l-4 3 4 3"/>'),
   settings: SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'),
   play:     SVG('<path d="M7 5l12 7-12 7z"/>'),
+  close:    SVG('<path d="M6 6l12 12M18 6L6 18"/>'),
   help:     SVG('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><circle cx="12" cy="17.5" r=".8" fill="currentColor"/>'),
   exit:     SVG('<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/>'),
   home:     SVG('<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>'),
@@ -39,6 +40,8 @@ const ICON = {
   info:     SVG('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'),
   save:     SVG('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>'),
   trash:    SVG('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
+  userMinus: SVG('<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M16 11h6"/>'),
+  userPlus: SVG('<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M19 8v6M16 11h6"/>'),
   shuffle:  SVG('<path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/>')
 };
 const icon = (name, cls='') => `<span class="ico ${cls}">${ICON[name]||''}</span>`;
@@ -69,14 +72,14 @@ const MENU = [
   {key:'help',   label:'খেলার নিয়ম',   ic:'help'}
 ];
 
-function freshState(){ return { screen:'welcome', total:4, kCount:0, hasDoctor:false, invMin:1, players:[], round:1 }; }
+function freshState(){ return { screen:'welcome', total:4, kCount:0, hasDoctor:false, invMin:1, players:[], retired:[], round:1 }; }
 let state = freshState();
 let menuIdx = 0;
 const app = document.getElementById('app');
 
 function panel(html, extra=''){ return `<section class="panel ${extra}">${html}</section>`; }
 
-const ROUND_SCREENS = ['shuffle','roundRoles','doctorTreat','character','policeLedger','distribution','results'];
+const ROUND_SCREENS = ['shuffle','roundRoles','investigation','doctorTreat','character','policeLedger','distribution','results'];
 function updateRoundTag(){
   const on = ROUND_SCREENS.includes(state.screen);
   document.body.classList.toggle('has-round-tag', on);
@@ -125,7 +128,7 @@ function writeSaves(list){
 function saveNow(name){
   const now = new Date();
   const snap = {};
-  ['total','kCount','hasDoctor','players','round','introRound'].forEach(k=>{ snap[k] = state[k]; });
+  ['total','kCount','hasDoctor','players','retired','round','introRound'].forEach(k=>{ snap[k] = state[k]; });
   snap.screen = state.returnTo || 'roundRoles';
   const entry = { id: Date.now(), name: (name||'').trim() || autoName(now), savedAt: now.getTime(), round: state.round, state: snap };
   writeSaves([entry, ...readSaves()]);
@@ -150,12 +153,12 @@ function resumeCurrent(){ state.screen = state.returnTo || 'roundRoles'; render(
 const AUTO_KEY = 'shiterPithaAuto';
 const HIST_KEY = 'shiterPithaHistory';
 const HIST_LIMIT = 50;
-const GAME_SCREENS = ['shuffle','roundRoles','doctorTreat','character','policeLedger','distribution','results'];
+const GAME_SCREENS = ['shuffle','roundRoles','investigation','doctorTreat','character','policeLedger','distribution','results'];
 let savesTab = 'saved';
 
 function snapshotState(screen){
   const snap = { screen };
-  ['total','kCount','hasDoctor','players','round','introRound','invMin'].forEach(k=>{ snap[k] = state[k]; });
+  ['total','kCount','hasDoctor','players','retired','round','introRound','invMin'].forEach(k=>{ snap[k] = state[k]; });
   return snap;
 }
 function autoSave(){
@@ -175,8 +178,27 @@ function writeHistory(list){
   try{ localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0,HIST_LIMIT))); }
   catch(e){}
 }
+// Everyone who played this game: active players, plus those who left (their score stays frozen).
+// Names are compared ignoring extra spaces and letter case.
+const pcNorm = n => String(n||'').trim().replace(/\s+/g,' ').toLowerCase();
+// Ids of players whose name is already used by an earlier player in this game.
+function dupIds(){
+  const seen = new Set(), dup = new Set();
+  state.players.forEach(p=>{
+    const k = pcNorm(p.name); if(!k) return;
+    if(seen.has(k)) dup.add(p.id); else seen.add(k);
+  });
+  return dup;
+}
+function boardList(){
+  return [
+    ...state.players.map(p=>({name:p.name, total:p.total||0, joined:!!p.joined})),
+    ...(state.retired||[]).map(r=>({name:r.name, total:r.total||0, left:true, joined:!!r.joined}))
+  ];
+}
+
 function finishGame(){
-  const board = [...state.players].sort((a,b)=>(b.total||0)-(a.total||0)).map(p=>({ name: p.name, total: p.total||0 }));
+  const board = boardList().sort((a,b)=>(b.total||0)-(a.total||0));
   writeHistory([{ id: Date.now(), finishedAt: Date.now(), rounds: state.round, board }, ...readHistory()]);
   try{ localStorage.removeItem(AUTO_KEY); }catch(e){}
 }
@@ -298,12 +320,13 @@ function wireGameMenu(){
     m.className = 'game-menu';
     m.innerHTML = `
       <button type="button" class="game-menu-item" data-k="exit">${icon('exit')} বের হই</button>
-      <button type="button" class="game-menu-item" data-k="placeholder">কেউ বের হবে</button>`;
+      <button type="button" class="game-menu-item" data-k="settings">${icon('settings')} সেটিং চেঞ্জ</button>`;
     m.querySelectorAll('button').forEach(x=>{
       x.onclick = ()=>{
         menuOpen = false;
         if(x.dataset.k === 'exit') openOverlay('exitConfirm');
-        else wireGameMenu(); // placeholder: closes the menu, no action yet
+        else if(x.dataset.k === 'settings'){ wireGameMenu(); openSettingsChange(); }
+        else wireGameMenu();
       };
     });
     sec.appendChild(m);
@@ -373,6 +396,7 @@ function renderHelp(){
   const pts = (title, items) => `<p class="pts-title">${title}</p>${li(items)}`;
   const ptBlock = (title, rows) => `<div class="pt-block"><p class="pts-title">${title}</p>${rows.map(([l,v,c])=>`<div class="pt-row"><span>${l}</span><b class="${c}">${v}</b></div>`).join('')}</div>`;
   app.innerHTML = panel(`
+    <button type="button" class="help-x" id="helpX" aria-label="বন্ধ করুন">${icon('close')}</button>
     <h2>${icon('help')} খেলার নিয়ম</h2>
     <div class="help-body">
 
@@ -387,7 +411,7 @@ function renderHelp(){
 
       ${sec('target','উদ্দেশ্য ও চরিত্র',li([
         '<b>দাদি (১ জন):</b> বিচারক। পিঠা বা বিষ বণ্টন করেন। লক্ষ্য: ছেলেধরাদের বিষ দেওয়া, নাতি-নাতনিদের পিঠা দেওয়া।',
-        '<b>পুলিশ (১ জন):</b> তদন্ত করে দাদিকে গোপনে তথ্য দেন। ঘুষ নিলে ভুল তথ্য দিতে পারেন।',
+        '<b>পুলিশ (১ জন):</b> সেটআপে ঠিক করা সময় ধরে তদন্ত করে দাদিকে গোপনে তথ্য দেন। ঘুষ নিলে ভুল তথ্য দিতে পারেন।',
         '<b>হাতুড়ে ডাক্তার (ঐচ্ছিক, ১ জন):</b> বিষ পাওয়া একজনকে ওষুধ দিতে পারেন, অথবা কাউকেই না।',
         '<b>নাতি-নাতনি:</b> আসল ও নির্দোষ। পিঠা পেলে নিরাপদ, বিষ পেলে ওই রাউন্ডে কোনো পয়েন্ট পান না।',
         '<b>ছেলেধরা:</b> নাতি-নাতনির ছদ্মবেশে লুকিয়ে থাকে। পিঠা পেয়ে পালাতে পারলে জেতে, বিষ পেলে ধরা পড়ে।',
@@ -396,13 +420,14 @@ function renderHelp(){
       ${sec('list','গেম সেটআপ',li([
         'সর্বনিম্ন ৪ জন খেলোয়াড়। ডাক্তার রাখলে ৫ জন।',
         'দাদি ১ জন, পুলিশ ১ জন, ছেলেধরার সংখ্যা ঠিক করুন। বাকিরা নাতি-নাতনি।',
+        'তদন্তের সময় ঠিক করুন (মিনিট, ডিফল্ট ১ মিনিট)।',
         'সবার নাম দিয়ে সেটআপ শেষ করুন।',
       ]))}
 
       ${sec('shuffle','প্রতি রাউন্ড',li([
         '<b>১. গোপন পরিচয়:</b> কাগজের টস তুলুন, কাউকে নিজের চরিত্র বলবেন না।',
         '<b>২. চরিত্র নির্বাচন:</b> দাদি, পুলিশ ও (থাকলে) ডাক্তার বেছে নিন।',
-        '<b>৩. তদন্ত:</b> পুলিশ গোপনে তথ্য দেন। দাদি তা যাচাই করেন।',
+        '<b>৩. তদন্ত:</b> সেটআপে ঠিক করা মিনিট ধরে পুলিশ তদন্ত করেন। সময় শেষ হলে ঘণ্টা বাজে, তখন পুলিশ গোপনে তথ্য দেন। দাদি তা যাচাই করেন।',
         '<b>৪. ঘুষ:</b> দাদি বা ছেলেধরা পুলিশকে ঘুষ দিতে পারে।',
         '<b>৫. পিঠা ও বিষ:</b> পিঠার সংখ্যা নাতি-নাতনির সমান, বিষের সংখ্যা ছেলেধরার সমান।',
         '<b>৬. ডাক্তার:</b> বিষ পাওয়া একজনকে ওষুধ দিতে পারেন, অথবা কাউকেই না।',
@@ -426,22 +451,19 @@ function renderHelp(){
           ['প্রতি রাউন্ডে দায়িত্বের জন্য','+৪০০','pos'],
           ['সঠিক ছেলেধরাকে বিষ (প্রতিটি)','+১০০','pos'],
           ['ভুলে নাতি-নাতনিকে বিষ (প্রতিটি)','−৫০','neg'],
-          ['ভুলে ছেলেধরাকে পিঠা (প্রতিটি)','−৫০','neg'],
           ['পুলিশকে ঘুষ দিলে','ঘুষের পরিমাণ বাদ','neg'],
         ])}
         ${ptBlock('পুলিশ', [
           ['প্রতি রাউন্ডে দায়িত্বের জন্য','+২০০','pos'],
-          ['দাদির রিপোর্টে শনাক্ত ছেলেধরা (প্রতিটি)','+৫০','pos'],
-          ['কোনো ছেলেধরা শনাক্ত না হলে','−১০০','neg'],
-          ['নাতি-নাতনির কার্ড দেখে ফেললে (পুলিশ)','−৫০','neg'],
-          ['নাতি-নাতনির কার্ড দেখে ফেললে (নাতি-নাতনি)','+৫০','pos'],
+          ['দাদির মার্কিং অনুযায়ী ছেলেধরা ধরতে পারলে (প্রতিটি)','+৫০','pos'],
+          ['দাদির মার্কিং অনুযায়ী ছেলেধরা ধরতে না পারলে','−৫০','neg'],
+          ['নাতি-নাতনির কাছে কার্ড দেখে ফেললে','−৫০','neg'],
           ['ঘুষ নিলে','ঘুষের পরিমাণ যোগ','pos'],
         ])}
         ${ptBlock('হাতুড়ে ডাক্তার', [
           ['প্রতি রাউন্ডে দায়িত্বের জন্য','+১০০','pos'],
-          ['নাতি-নাতনিকে ওষুধ দিলে (নাতি-নাতনি)','+১০০','pos'],
-          ['ছেলেধরাকে ওষুধ দিলে (ছেলেধরা)','+১০০','pos'],
-          ['ছেলেধরাকে ওষুধ দিলে (ডাক্তার)','−১০০','neg'],
+          ['নাতি-নাতনিকে ওষুধ দিলে','+১০০','pos'],
+          ['ছেলেধরাকে ওষুধ দিলে','−১০০','neg'],
           ['কাউকে ওষুধ না দিলে','০','zero'],
         ])}
       `)}
@@ -456,6 +478,9 @@ ${sec('siren','বাকি নিয়ম',li([
     <button class="btn help-back" id="back">${icon('home')} মেনুতে ফিরুন</button>
   `, 'help-panel');
   document.getElementById('back').onclick=()=>{ state.screen='welcome'; render(); };
+  // The × sits on the page, not inside the scrolling card, so it never moves.
+  const hx=document.getElementById('helpX'); app.appendChild(hx);
+  document.getElementById('helpX').onclick=()=>{ state.screen='welcome'; render(); };
 }
 
 function renderSettings(){
@@ -655,6 +680,14 @@ function renderSetupRoles(){
           <div class="rtext"><div class="rtitle">পুলিশ</div><div class="rsub">আসল-নকল খুঁজে দাদিকে জানায়</div></div>
           <div class="rright"><span class="rfixed">${bn(1)} জন</span></div>
         </div>
+        <div class="rsubrow">
+          <span class="rsubname">${icon('magnify')} তদন্তের সময়</span>
+          <div class="rstep">
+            <button type="button" id="invMinus" ${state.invMin<=INV_MIN?'disabled':''} aria-label="কমান">${icon('minus')}</button>
+            <span class="rval">${bn(state.invMin)} মিনিট</span>
+            <button type="button" id="invPlus" ${state.invMin>=INV_MAX?'disabled':''} aria-label="বাড়ান">${icon('plus')}</button>
+          </div>
+        </div>
       </div>
 
       <div class="rcard ${state.hasDoctor?'on':''} ${docOk?'':'disabled'}">
@@ -675,7 +708,7 @@ function renderSetupRoles(){
         <div class="rtext"><div class="rtitle">ছেলেধরা</div><div class="rsub">নাতি-নাতনির ছদ্মবেশে লুকিয়ে থাকে</div></div>
         <div class="rright rstep">
           <button type="button" id="kMinus" ${minusOff?'disabled':''} aria-label="কমান">${icon('minus')}</button>
-          <span class="rval">${bn(state.kCount)}</span>
+          <span class="rval">${bn(state.kCount)} জন</span>
           <button type="button" id="kPlus" ${plusOff?'disabled':''} aria-label="বাড়ান">${icon('plus')}</button>
         </div>
       </div>
@@ -696,6 +729,8 @@ function renderSetupRoles(){
   if(dt) dt.onchange = e=>{ state.hasDoctor = e.target.checked; rerender(renderSetupRoles); };
   document.getElementById('kMinus').onclick = ()=>{ state.kCount--; rerender(renderSetupRoles); };
   document.getElementById('kPlus').onclick  = ()=>{ state.kCount++; rerender(renderSetupRoles); };
+  document.getElementById('invMinus').onclick = ()=>{ state.invMin--; rerender(renderSetupRoles); };
+  document.getElementById('invPlus').onclick  = ()=>{ state.invMin++; rerender(renderSetupRoles); };
   document.getElementById('next').onclick = ()=>{
     clampRoles();
     if(grandchildCount() < 1) return;
@@ -754,13 +789,15 @@ document.addEventListener('pointerdown', e=>{
 
 function renderSetupNames(){
   ensurePlayers();
+  const dupNow = dupIds();
   const rows = state.players.map(p=>{
     const custom = p.name === DEFAULT_NAME(p.id) ? '' : p.name;
     const isOpen = suggestOpenFor === p.id;
+    const isDup = dupNow.has(p.id);
     return `
     <div class="player-row">
       <span class="pno">${bn(p.id+1)}</span>
-      <input type="text" data-id="${p.id}" class="nameInput" value="${esc(custom)}" placeholder="${esc(DEFAULT_NAME(p.id))}" maxlength="30">
+      <input type="text" data-id="${p.id}" class="nameInput${isDup?' dup':''}" value="${esc(custom)}" placeholder="${esc(DEFAULT_NAME(p.id))}" maxlength="30" title="${isDup?'এই নাম আগেই আছে':''}">
       <button type="button" class="sugBtn${isOpen?' on':''}" data-id="${p.id}" aria-label="নাম বেছে নিন" aria-expanded="${isOpen}">${icon('list')}</button>
     </div>`;
   }).join('');
@@ -772,6 +809,8 @@ function renderSetupNames(){
     inp.oninput = e=>{
       const id = parseInt(e.target.dataset.id,10);
       state.players[id].name = e.target.value.trim() || DEFAULT_NAME(id);
+      const d = dupIds();
+      document.querySelectorAll('.nameInput').forEach(x=>x.classList.toggle('dup', d.has(parseInt(x.dataset.id,10))));
     };
   });
   document.querySelectorAll('.sugBtn').forEach(btn=>{
@@ -794,7 +833,19 @@ function renderSetupNames(){
   const scroller = document.querySelector('.setup-scroll');
   if(scroller) scroller.onscroll = ()=>{ if(sugMenuEl) closeSugMenu(); };
 
-  document.getElementById('save').onclick = ()=>{ closeSugMenu(); state.screen='setupReady'; render(); };
+  document.getElementById('save').onclick = ()=>{
+    closeSugMenu();
+    const dup = [...dupIds()].map(id=>state.players.find(p=>p.id===id).name);
+    if(dup.length){
+      // Setup never allows two players with the same name.
+      const wrap = pcShell('একই নাম দেওয়া যাবে না', `
+        <p class="pc-note warn">${esc(dup.join(', '))} নামটি একাধিক খেলোয়াড়ের। প্রতিটি খেলোয়াড়ের আলাদা নাম দিন।</p>
+        <div class="pc-actions"><button type="button" class="btn" id="pcBack">${icon('back')} নাম বদলাই</button></div>`);
+      wrap.querySelector('#pcBack').onclick = ()=>{ closePlayerChange(); renderSetupNames(); };
+      return;
+    }
+    state.screen='setupReady'; render();
+  };
   wireBack();
 }
 
@@ -809,6 +860,7 @@ function renderSetupReady(){
   // police and its investigation time sit side by side; every tile has the same colour
   const tiles = [
     tile('police', 'পুলিশ', bn(1) + ' জন'),
+    tile('magnify', 'তদন্তের সময়', bn(state.invMin) + ' মিনিট'),
     tile('nani', 'দাদি', bn(1) + ' জন'),
     tile('doctor', 'হাতুড়ে ডাক্তার', state.hasDoctor ? bn(1) + ' জন' : 'নেই', state.hasDoctor ? '' : 'off'),
     tile('kidnap', 'ছেলেধরা', bn(state.kCount) + ' জন'),
@@ -927,7 +979,7 @@ function renderRoundRoles(){
       rerender(renderRoundRoles);
     };
   });
-  document.getElementById('next1').onclick = ()=>{ if(ready){ state.screen='distribution'; render(); } };
+  document.getElementById('next1').onclick = ()=>{ if(ready){ state.screen='investigation'; render(); } };
   wireBack();
 }
 
@@ -1205,7 +1257,7 @@ function renderCharacter(){
     ${rows}
   `, `
     <p class="muted count-line">নাতি-নাতনি ${bn(gNow)}/${bn(G)} · ছেলেধরা ${bn(kNow)}/${bn(K)}</p>
-    <button class="btn" id="next3" ${allSet?'':'disabled'}>${icon('target')} ফলাফল দেখুন</button>
+    <button class="btn" id="next3" ${allSet?'':'disabled'}>${icon('play')} পরবর্তী</button>
   `, 'distribution');
   document.querySelectorAll('.coin-btn').forEach(b=>{
     b.onclick = ()=>{
@@ -1248,7 +1300,7 @@ const POISON_KIDNAPPER_POINTS = 100;
 // Police's points for each kidnapper Dadi's ledger says was handed over to the police.
 const HANDOVER_POINTS = 50;
 // Police loses this when the hand-over count is 0.
-const HANDOVER_ZERO_POINTS = -100;
+const HANDOVER_ZERO_POINTS = -50;
 function ledgerAmountInput(kind, p, value){
   return `<input type="text" inputmode="numeric" autocomplete="off" class="ledger-amt" data-kind="${kind}" data-id="${p.id}" value="${value ? bn(value) : ''}" placeholder="০">`;
 }
@@ -1300,10 +1352,10 @@ function renderPoliceLedger(){
       ${hintRow('lgHintNaniBribe')}
       <div class="lg-row">
         <div class="lg-label">ধরিয়ে দেওয়া ছেলেধরা</div>
-        <div class="lg-stepper" role="group" aria-label="ধরিয়ে দেওয়া ছেলেধরার সংখ্যা">
-          <button type="button" class="lg-step" data-step="-1" aria-label="কমান">−</button>
-          <span class="lg-num" id="lgHandoverNum">${bn(nani.handover||0)}</span>
-          <button type="button" class="lg-step" data-step="1" aria-label="বাড়ান">+</button>
+        <div class="rstep" role="group" aria-label="ধরিয়ে দেওয়া ছেলেধরার সংখ্যা">
+          <button type="button" class="lg-step" data-step="-1" aria-label="কমান" ${(nani.handover||0)<=0?'disabled':''}>${icon('minus')}</button>
+          <span class="rval" id="lgHandoverNum">${bn(nani.handover||0)}</span>
+          <button type="button" class="lg-step" data-step="1" aria-label="বাড়ান" ${(nani.handover||0)>=kidTotal?'disabled':''}>${icon('plus')}</button>
         </div>
       </div>
       ${hintRow('lgHintHandover')}
@@ -1351,6 +1403,8 @@ function renderPoliceLedger(){
         const next = Math.min(kidTotal, Math.max(0, (nani.handover||0) + (+btn.dataset.step)));
         nani.handover = next;
         document.getElementById('lgHandoverNum').textContent = bn(next);
+        document.querySelector('.lg-step[data-step="-1"]').disabled = next<=0;
+        document.querySelector('.lg-step[data-step="1"]').disabled = next>=kidTotal;
         ledgerHints();
       };
     });
@@ -1381,69 +1435,98 @@ function renderPoliceLedger(){
 
 function computeResults(){
   let naniMistakes=0;
+  const wrongGivenNames=[];
   // Total before this round is remembered once; running again only recalculates this round.
-  state.players.forEach(p=>{ if(p.baseTotal===undefined) p.baseTotal = p.total||0; });
+  state.players.forEach(p=>{ if(p.baseTotal===undefined) p.baseTotal = p.total||0; p.roundScore=0; p.breakdown=[]; });
+  // Every point change goes through addPt, so the round details can show what each point came from.
+  const addPt=(p,label,pts,detail)=>{ p.roundScore=(p.roundScore||0)+pts; p.breakdown.push({label,pts,detail:detail||''}); };
+  const police = state.players.find(p=>p.role==='police');
+  const nani = state.players.find(p=>p.role==='nani');
+  const policeLog=[]; // police's own points, collected then added to the police player below
+
   state.players.forEach(p=>{
-    let roundScore=0, verdict=null;
+    let verdict=null;
     if(p.role==='grandchild'||p.role==='kidnapper'){
       const correctCoin = p.role==='kidnapper' ? 'poison' : 'pitha';
-      if(p.coin!==correctCoin) naniMistakes++;
+      // Only a wrong pitha/poison for a grandchild is a Dadi mistake now.
+      if(p.role==='grandchild' && p.coin!==correctCoin){ naniMistakes++; wrongGivenNames.push(p.name); }
       if(p.coin==='poison'){
         // Poisoned kidnapper loses points; poisoned grandchild scores 0.
-        roundScore = p.role==='kidnapper' ? KIDNAPPER_POISON_POINTS : 0;
-        verdict = p.role==='kidnapper'
-          ? {ic:'siren', t:'ধরা পড়েছে', tone:'bad'}
-          : {ic:'out',   t:'বিষ পেয়েছেন, পয়েন্ট নেই', tone:'neutral'};
+        if(p.role==='kidnapper'){
+          addPt(p,'বিষ পেয়ে ধরা পড়েছে',KIDNAPPER_POISON_POINTS);
+          verdict={ic:'siren', t:'ধরা পড়েছে', tone:'bad'};
+        } else {
+          addPt(p,'বিষ পেয়েছেন, পয়েন্ট নেই',0);
+          verdict={ic:'out', t:'বিষ পেয়েছেন, পয়েন্ট নেই', tone:'neutral'};
+        }
       } else if(p.role==='kidnapper'){
-        roundScore = KIDNAPPER_PITHA_POINTS; verdict={ic:'run', t:'পালিয়ে গেছে', tone:'bad'};
+        addPt(p,'পিঠা পেয়ে পালিয়ে গেছে',KIDNAPPER_PITHA_POINTS);
+        verdict={ic:'run', t:'পালিয়ে গেছে', tone:'bad'};
       } else {
-        roundScore = GRANDCHILD_PITHA_POINTS; verdict={ic:'safe', t:'নিরাপদ', tone:'good'};
+        addPt(p,'পিঠা পেয়ে নিরাপদ',GRANDCHILD_PITHA_POINTS);
+        verdict={ic:'safe', t:'নিরাপদ', tone:'good'};
       }
     }
-    p.roundScore = roundScore; p.verdict = verdict;
+    p.verdict = verdict;
   });
-  const doctor = state.players.find(p=>p.role==='doctor');
+
+  const doctor=state.players.find(p=>p.role==='doctor');
   if(doctor){
     const treated = state.players.find(p=>p.medicine);
     if(!treated){
-      doctor.roundScore = 0; doctor.verdict = {ic:'out', t:'কাউকে ওষুধ দেননি', tone:'neutral'};
+      addPt(doctor,'কাউকে ওষুধ দেননি',0);
+      doctor.verdict = {ic:'out', t:'কাউকে ওষুধ দেননি', tone:'neutral'};
     } else if(treated.role==='kidnapper'){
       // Medicine on a kidnapper: kidnapper +100, doctor -100.
-      treated.roundScore = (treated.roundScore||0) + 100;
-      doctor.roundScore = -100; doctor.verdict = {ic:'siren', t:'ছেলেধরাকে ওষুধ দিয়েছেন', tone:'bad'};
+      addPt(treated,'ডাক্তারের ওষুধ খেয়েছে',100,`ডাক্তার: ${doctor.name}`);
+      addPt(doctor,'ছেলেধরাকে ওষুধ দিয়েছেন',-100,treated.name);
+      doctor.verdict = {ic:'siren', t:'ছেলেধরাকে ওষুধ দিয়েছেন', tone:'bad'};
     } else {
-      doctor.roundScore = 100; doctor.verdict = {ic:'medicine', t:'নাতি-নাতনিকে ওষুধ দিয়েছেন', tone:'good'};
+      addPt(doctor,'নাতি-নাতনিকে ওষুধ দিয়েছেন',100,treated.name);
+      addPt(treated,'ডাক্তারের ওষুধ পেয়েছে',0,`ডাক্তার: ${doctor.name}`);
+      doctor.verdict = {ic:'medicine', t:'নাতি-নাতনিকে ওষুধ দিয়েছেন', tone:'good'};
     }
   }
-  const nani = state.players.find(p=>p.role==='nani');
+
   if(nani){
-    nani.roundScore = -naniMistakes * NANI_MISTAKE_POINTS;
-    nani.verdict = naniMistakes
-      ? {ic:'fail',   t:`${bn(naniMistakes)}টি ভুল`, tone:'bad'}
-      : {ic:'target', t:'নিখুঁত', tone:'good'};
+    if(naniMistakes){
+      addPt(nani,`আসল নাতি-নাতনিকে বিষ দিয়েছেন: ${bn(naniMistakes)}টি`, -naniMistakes*NANI_MISTAKE_POINTS, wrongGivenNames.join(', '));
+      nani.verdict = {ic:'fail', t:`${bn(naniMistakes)}টি বিষ দিয়েছেন`, tone:'bad'};
+    } else {
+      addPt(nani,'আসল নাতি-নাতনিকে বিষ দেননি',0);
+      nani.verdict = {ic:'target', t:'নিখুঁত', tone:'good'};
+    }
   }
+
   // পুলিশের হিসাব খাতা: money and card checks move points
-  let policeDelta = 0;
-  if(nani && nani.payToPolice){ nani.roundScore = (nani.roundScore||0) - nani.payToPolice; policeDelta += nani.payToPolice; }
+  if(nani && nani.payToPolice){
+    addPt(nani,'পুলিশকে ঘুষ দিয়েছেন', -nani.payToPolice, police?police.name:'');
+    policeLog.push({label:'দাদির কাছ থেকে ঘুষ', pts:nani.payToPolice, detail:nani.name});
+  }
   state.players.forEach(p=>{
-    if(p.role==='grandchild' && p.cardSeen){ p.roundScore = (p.roundScore||0) + CARD_POINTS; policeDelta -= CARD_POINTS; }
-    if(p.role==='kidnapper' && p.payToPolice){ p.roundScore = (p.roundScore||0) - p.payToPolice; policeDelta += p.payToPolice; }
+    if(p.role==='grandchild' && p.cardSeen){
+      addPt(p,'পুলিশ কার্ড চেক করেছে', CARD_POINTS, police?police.name:'');
+      policeLog.push({label:'নাতি-নাতনির কার্ড চেক', pts:-CARD_POINTS, detail:p.name});
+    }
+    if(p.role==='kidnapper' && p.payToPolice){
+      addPt(p,'পুলিশকে ঘুষ দিয়েছে', -p.payToPolice, police?police.name:'');
+      policeLog.push({label:'ছেলেধরার কাছ থেকে ঘুষ', pts:p.payToPolice, detail:p.name});
+    }
   });
   // Police earns points for each kidnapper handed over on Dadi's ledger; a count of 0 costs the police.
   const handover = nani ? (nani.handover||0) : 0;
   const kidnapperTotal = state.players.filter(p=>p.role==='kidnapper').length;
-  policeDelta += handover * HANDOVER_POINTS;
-  if(kidnapperTotal>0 && handover===0) policeDelta += HANDOVER_ZERO_POINTS;
-  const policeP = state.players.find(p=>p.role==='police');
-  if(policeP){ policeP.roundScore = policeDelta; }
+  if(handover) policeLog.push({label:'দাদির হিসাব খাতা', pts:handover*HANDOVER_POINTS, detail:`${bn(handover)} জন ছেলেধরা ধরিয়ে দিয়েছেন`});
+  if(kidnapperTotal>0 && handover===0) policeLog.push({label:'দাদির হিসাব খাতা', pts:HANDOVER_ZERO_POINTS, detail:'কাউকে ধরিয়ে দেননি'});
+  if(police) policeLog.forEach(e=>addPt(police,e.label,e.pts,e.detail));
 
   // Default points for each role, added to the role holder's score every round.
-  state.players.forEach(p=>{ if(ROLE_BASE_POINTS[p.role]) p.roundScore = (p.roundScore||0) + ROLE_BASE_POINTS[p.role]; });
+  state.players.forEach(p=>{ if(ROLE_BASE_POINTS[p.role]) addPt(p,'ভূমিকার পয়েন্ট', ROLE_BASE_POINTS[p.role]); });
 
   // Dadi earns a bonus for each kidnapper she correctly poisons.
   if(nani){
-    const correctPoisons = state.players.filter(p=>p.role==='kidnapper' && p.coin==='poison').length;
-    nani.roundScore = (nani.roundScore||0) + correctPoisons * POISON_KIDNAPPER_POINTS;
+    const correct = state.players.filter(p=>p.role==='kidnapper' && p.coin==='poison');
+    if(correct.length) addPt(nani, `ছেলেধরাকে সঠিকভাবে বিষ দিয়েছেন (${bn(correct.length)}জন)`, correct.length*POISON_KIDNAPPER_POINTS, correct.map(p=>p.name).join(', '));
   }
 
   state.players.forEach(p=>{ p.total = p.baseTotal + (p.roundScore||0); });
@@ -1452,18 +1535,34 @@ function computeResults(){
 function renderResults(){
   // Round results: name, role, and the running total so far (3 columns only).
   const rows = state.players.map(p=>`
-    <tr>
+    <tr class="res-row" data-pid="${p.id}" tabindex="0">
       <td>${esc(p.name)}</td><td>${roleHTML(p.role)}</td><td>${bn(p.total||0)}</td>
     </tr>`).join('');
   app.innerHTML = `<section class="panel game-panel" data-back="policeLedger">
     <h2>রাউন্ড ${bn(state.round)} ফলাফল</h2>
     <table><tr><th>নাম</th><th>চরিত্র</th><th>পয়েন্ট</th></tr>${rows}</table>
-    <button class="btn" id="b7">${icon('play')} পরবর্তী রাউন্ড</button>
-    <button class="btn ghost" id="endGame">${icon('trophy')} খেলা শেষ করুন</button>
+    <div class="exit-actions">
+      <button class="btn ghost" id="endGame">${icon('trophy')} খেলা শেষ করুন</button>
+      <button class="btn" id="b7">${icon('play')} পরবর্তী রাউন্ড</button>
+    </div>
+    <div class="res-change">
+      <p class="res-change-title">পরবর্তী রাউন্ড থেকে খেলোয়াড় পরিবর্তন</p>
+      <div class="exit-actions">
+        <button class="btn ghost" id="resJoin">${icon('userPlus')} কেউ যোগ হবে</button>
+        <button class="btn ghost" id="resLeave">${icon('userMinus')} কেউ বের হবে</button>
+      </div>
+      <p class="res-change-note">এই পরিবর্তন শুধু পরবর্তী রাউন্ড থেকে কার্যকর হবে।</p>
+    </div>
   </section>`;
   document.getElementById('b7').onclick=()=>{
     startNextRound();
   };
+  document.getElementById('resJoin').onclick=()=>openPlayerChange('join');
+  document.getElementById('resLeave').onclick=()=>openPlayerChange('leave');
+  document.querySelectorAll('.res-row').forEach(tr=>{
+    tr.onclick=()=>openRoundDetail(+tr.dataset.pid);
+    tr.onkeydown=e=>{ if(e.key==='Enter') openRoundDetail(+tr.dataset.pid); };
+  });
   document.getElementById('endGame').onclick=()=>{ finishGame(); state.screen='scoreboard'; render(); };
   wireBack();
 }
@@ -1484,12 +1583,19 @@ function dtText(ts){
 
 // Shared ranking: equal totals share a rank (dense ranking: 1,1,2,3...).
 function rankBoard(list){
-  const sorted = [...list].sort((a,b)=>(b.total||0)-(a.total||0));
+  const byName = new Map();
+  list.forEach(p=>{
+    const k = pcNorm(p.name) || p.name;
+    const e = byName.get(k);
+    if(e){ e.total += (p.total||0); e.left = e.left && !!p.left; e.joined = e.joined || !!p.joined; }
+    else byName.set(k, { name:p.name, total:p.total||0, left:!!p.left, joined:!!p.joined });
+  });
+  const sorted = [...byName.values()].sort((a,b)=>(b.total||0)-(a.total||0));
   let lastTotal=null, lastRank=0;
   return sorted.map(p=>{
     const t = p.total||0;
     if(lastTotal===null || t!==lastTotal){ lastRank+=1; lastTotal=t; }
-    return {name:p.name, total:t, rank:lastRank};
+    return {name:p.name, total:t, rank:lastRank, left:!!p.left, joined:!!p.joined};
   });
 }
 
@@ -1509,7 +1615,7 @@ function canvasRR(g, x, y, w, h, r){
 }
 
 // Export the full (unscrolled) scoreboard as a JPG, drawn on a canvas in the game's palette.
-async function downloadScoreboardJPG(title, roundsText, dateText, list){
+async function downloadScoreboardJPG(title, roundsText, dateText, list, playersText){
   const rows = rankBoard(list);
   try{
     await document.fonts.load('700 28px "Baloo Da 2"');
@@ -1519,7 +1625,7 @@ async function downloadScoreboardJPG(title, roundsText, dateText, list){
   }catch(e){}
 
   const W=600, PAD=36, ROW=64, HEAD=44, BAND=136;
-  const TABLE_Y = PAD + BAND + 72;
+  const TABLE_Y = PAD + BAND + 72 + 52;
   const FOOT_Y  = TABLE_Y + HEAD + rows.length*ROW + 22;
   const H = FOOT_Y + 200;
   const dpr = 3;
@@ -1563,30 +1669,30 @@ async function downloadScoreboardJPG(title, roundsText, dateText, list){
   g.fillText(title, TX, PAD+94);
 
   // info chips: rounds (left) and date/time (right)
-  const chipY = PAD + BAND + 18, chipH = 36;
-  g.font = `600 19px ${FONT_TEXT}`;
-  // Draw text by computing its left edge ourselves, so alignment never depends on the browser.
   const drawT = (t, x, y, al) => {
     g.textAlign = 'left';
     const tw = g.measureText(t).width;
     const sx = al==='right' ? x - tw : al==='center' ? x - tw/2 : x;
     g.fillText(t, sx, y);
   };
-  const drawChip = (text, x, align) => {
-    const w = g.measureText(text).width + 30;
-    const cx = align==='left' ? x : x - w;
-    g.fillStyle = 'rgba(169,220,155,0.45)';
-    canvasRR(g, cx, chipY, w, chipH, chipH/2); g.fill();
-    g.fillStyle = INK; g.textBaseline='middle';
-    drawT(text, cx + w/2, chipY + chipH/2 + 1, 'center');
-  };
-  drawChip(roundsText, PAD, 'left');
-  // date: plain text, no box around it
-  g.font = `600 17px ${FONT_TEXT}`;
-  g.fillStyle = INK_SOFT; g.textBaseline='middle';
-  g.globalAlpha = 0.6;
-  drawT(dateText, W-PAD-4, chipY + chipH/2 + 1, 'right');
-  g.globalAlpha = 1;
+  const splitKV = t => { const i = t.indexOf(':'); return i<0 ? ['', t] : [t.slice(0,i).trim(), t.slice(i+1).trim()]; };
+  const parts = [];
+  if(playersText) parts.push(splitKV(playersText));
+  parts.push(splitKV(roundsText));
+  const cGap = 12, cY = PAD + BAND + 18, cH = 66;
+  const cW = (W - 2*PAD - cGap*(parts.length-1)) / parts.length;
+  parts.forEach(([label, value], i) => {
+    const x = PAD + i*(cW + cGap);
+    g.fillStyle = 'rgba(169,220,155,0.42)';
+    canvasRR(g, x, cY, cW, cH, 18); g.fill();
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.fillStyle = LEAF_DARK; g.font = `800 28px ${FONT_HEAD}`;
+    g.fillText(value, x + 18, cY + 34);
+    g.fillStyle = INK_SOFT; g.font = `600 15px ${FONT_TEXT}`;
+    g.fillText(label, x + 18, cY + 54);
+  });
+  g.font = `600 15px ${FONT_TEXT}`; g.fillStyle = INK_SOFT; g.textBaseline = 'middle';
+  g.globalAlpha = 0.6; drawT(dateText, W-PAD-4, cY + cH + 18, 'right'); g.globalAlpha = 1;
 
   // table header
   let y = TABLE_Y;
@@ -1606,7 +1712,23 @@ async function downloadScoreboardJPG(title, roundsText, dateText, list){
     g.fill(); g.restore();
   };
 
-  rows.forEach(({name,total,rank})=>{
+  // Same person icon as the 3-dot menu (user-minus / user-plus), drawn as strokes on the canvas.
+  const drawMark = (x, cy, kind) => {
+    const S = 18/24;                       // icon is 24 units, shown at 18px
+    g.save();
+    g.translate(x - 12*S, cy - 12*S); g.scale(S, S);
+    g.globalAlpha = 0.55;                  // softer, lighter mark
+    g.strokeStyle = kind==='out' ? '#a23b3b' : LEAF_DARK;
+    g.lineWidth = 1.5; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.arc(9, 8, 4, 0, Math.PI*2); g.stroke();
+    g.beginPath(); g.moveTo(2, 21); g.bezierCurveTo(2, 17.5, 5, 15, 9, 15);
+    g.bezierCurveTo(13, 15, 16, 17.5, 16, 21); g.stroke();
+    g.beginPath(); g.moveTo(16, 11); g.lineTo(22, 11);
+    if(kind==='in'){ g.moveTo(19, 8); g.lineTo(19, 14); }
+    g.stroke();
+    g.restore();
+  };
+  rows.forEach(({name,total,rank,left,joined})=>{
     const cy = y + ROW/2;
     if(rank<=3){
       g.fillStyle = rank===1 ? 'rgba(217,145,58,0.22)' : rank===2 ? 'rgba(169,220,155,0.40)' : 'rgba(205,178,122,0.30)';
@@ -1637,6 +1759,9 @@ async function downloadScoreboardJPG(title, roundsText, dateText, list){
     if(shown!==String(name)) shown += '…';
     g.fillText(shown, nameX, cy+1);
     if(rank===1){ drawCrown(nameX+g.measureText(shown).width+20, cy); }
+    let mx = nameX + g.measureText(shown).width + (rank===1 ? 46 : 20);
+    if(left){ drawMark(mx, cy, 'out'); mx += 24; }
+    if(joined){ drawMark(mx, cy, 'in'); }
 
     // score
     g.fillStyle = rank===1 ? '#b86f1f' : INK;
@@ -1681,10 +1806,12 @@ function scoreboardPanel(scrollHtml, footerHtml){
   return `<section class="panel game-panel setup-panel"><div class="setup-scroll">${scrollHtml}</div>${footerHtml}</section>`;
 }
 function scoreboardTable(list){
-  const rows = rankBoard(list).map(({name,total,rank})=>{
+  const rows = rankBoard(list).map(({name,total,rank,left,joined})=>{
     const cls = rank<=3 ? ` class="rank-${rank}"` : '';
     const crown = rank===1 ? ` <span class="crown" title="প্রথম">${icon('crown')}</span>` : '';
-    return `<tr${cls}><td class="rank-cell">${bn(rank)}</td><td class="name-cell">${esc(name)}${crown}</td><td>${bn(total)}</td></tr>`;
+    const out = left ? ` <span class="chg chg-out" title="বের হয়েছে">${icon('userMinus')}</span>` : '';
+    const inn = joined ? ` <span class="chg chg-in" title="যোগ হয়েছে">${icon('userPlus')}</span>` : '';
+    return `<tr${cls}><td class="rank-cell">${bn(rank)}</td><td class="name-cell">${esc(name)}${crown}${out}${inn}</td><td>${bn(total)}</td></tr>`;
   }).join('');
   return `<table><tr><th>ক্রম</th><th>নাম</th><th>মোট স্কোর</th></tr>${rows}</table>`;
 }
@@ -1693,12 +1820,12 @@ function renderScoreboard(){
   // Final scoreboard for the game that just finished.
   app.innerHTML = scoreboardPanel(`
     <h2>${icon('trophy')} স্কোরবোর্ড</h2>
-    <p class="muted" style="text-align:center;margin:0">মোট রাউন্ড খেলা হয়েছে: <b>${bn(state.round)}</b></p>
+    <div class="sb-meta"><span>মোট খেলোয়াড়: <b>${bn(boardList().length)} জন</b></span><span>মোট রাউন্ড: <b>${bn(state.round)}</b></span></div>
     <p class="muted" style="text-align:center;margin:0 0 8px;font-size:.92em">${dtText(Date.now())}</p>
-    ${scoreboardTable(state.players.map(p=>({name:p.name, total:p.total||0})))}`,
+    ${scoreboardTable(boardList())}`,
     `<button class="btn ghost" id="dlBoard">${icon('download')} স্কোরবোর্ড ডাউনলোড (JPG)</button>
      <button class="btn" id="home">${icon('home')} মূল মেনুতে</button>`);
-  document.getElementById('dlBoard').onclick=()=>downloadScoreboardJPG('স্কোরবোর্ড', `মোট রাউন্ড: ${bn(state.round)}`, dtText(Date.now()), state.players.map(p=>({name:p.name,total:p.total||0})));
+  document.getElementById('dlBoard').onclick=()=>downloadScoreboardJPG('স্কোরবোর্ড', `মোট রাউন্ড: ${bn(state.round)}`, dtText(Date.now()), boardList(), `মোট খেলোয়াড়: ${bn(boardList().length)} জন`);
   document.getElementById('home').onclick=()=>{ state.screen='welcome'; render(); };
 }
 
@@ -1708,12 +1835,12 @@ function renderHistoryBoard(id){
   if(!h){ savesTab='history'; renderSaves(); return; }
   app.innerHTML = scoreboardPanel(`
     <h2>${icon('trophy')} খেলার স্কোরবোর্ড</h2>
-    <p class="muted" style="text-align:center;margin:0">মোট রাউন্ড খেলা হয়েছে: <b>${bn(h.rounds)}</b></p>
+    <div class="sb-meta"><span>মোট খেলোয়াড়: <b>${bn(h.board.length)} জন</b></span><span>মোট রাউন্ড: <b>${bn(h.rounds)}</b></span></div>
     <p class="muted" style="text-align:center;margin:0 0 8px;font-size:.92em">${dtText(h.finishedAt)}</p>
     ${scoreboardTable(h.board)}`,
     `<button class="btn ghost" id="dlBoard">${icon('download')} স্কোরবোর্ড ডাউনলোড (JPG)</button>
      <button class="btn" id="backHist">${icon('home')} ইতিহাসে ফিরুন</button>`);
-  document.getElementById('dlBoard').onclick=()=>downloadScoreboardJPG('খেলার স্কোরবোর্ড', `মোট রাউন্ড: ${bn(h.rounds)}`, dtText(h.finishedAt), h.board);
+  document.getElementById('dlBoard').onclick=()=>downloadScoreboardJPG('খেলার স্কোরবোর্ড', `মোট রাউন্ড: ${bn(h.rounds)}`, dtText(h.finishedAt), h.board, `মোট খেলোয়াড়: ${bn(h.board.length)} জন`);
   document.getElementById('backHist').onclick=()=>{ savesTab='history'; renderSaves(); };
 }
 
@@ -1756,3 +1883,270 @@ render();
     scene.style.setProperty('--depth-y','0px');
   }, {passive:true});
 })();
+
+/* ---------- Round results: click a row to see why that player got their points ---------- */
+const rdFmt = v => (v<0?'−':'') + bn(Math.abs(v));
+function rdKey(e){ if(e.key==='Escape') closeRoundDetail(); }
+function closeRoundDetail(){
+  const el = document.getElementById('roundDetail');
+  if(el) el.remove();
+  document.removeEventListener('keydown', rdKey);
+}
+function openRoundDetail(pid){
+  const p = state.players.find(x=>x.id===pid);
+  if(!p) return;
+  closeRoundDetail();
+  // Positive points first, then zero, then deductions, so the sum reads naturally.
+  const raw = p.breakdown || [];
+  // Role points always come first; then positives, zeros, and deductions.
+  const isRole = e=>e.label==='ভূমিকার পয়েন্ট';
+  const entries = [
+    ...raw.filter(isRole),
+    ...raw.filter(e=>!isRole(e) && e.pts>0),
+    ...raw.filter(e=>!isRole(e) && e.pts===0),
+    ...raw.filter(e=>!isRole(e) && e.pts<0)
+  ];
+  const rows = entries.length
+    ? entries.map(e=>`<div class="rd-row">
+        <div class="rd-main"><div class="rd-label">${esc(e.label)}</div>${e.detail?`<div class="rd-detail">${esc(e.detail)}</div>`:''}</div>
+        <div class="rd-pts ${e.pts>0?'rd-pos':e.pts<0?'rd-neg':'rd-zero'}">${rdFmt(e.pts)}</div>
+      </div>`).join('')
+    : '<p class="rd-empty">এই রাউন্ডের বিস্তারিত পাওয়া যায়নি।</p>';
+  const wrap = document.createElement('div');
+  wrap.className = 'rd-wrap';
+  wrap.id = 'roundDetail';
+  wrap.innerHTML = `<div class="rd-box" role="dialog" aria-modal="true" aria-label="পয়েন্টের বিস্তারিত">
+      <button type="button" class="rd-close" aria-label="বন্ধ করুন">✕</button>
+      <div class="rd-head"><div class="rd-name">${esc(p.name)}</div>${roleHTML(p.role)}</div>
+      <div class="rd-list">${rows}</div>
+      <div class="rd-sum">
+        <div class="rd-final">এই রাউন্ডে প্রাপ্ত পয়েন্ট: <b>${rdFmt(p.roundScore||0)}</b></div>
+      </div>
+    </div>`;
+  wrap.onclick = e=>{ if(e.target===wrap) closeRoundDetail(); };
+  wrap.querySelector('.rd-close').onclick = closeRoundDetail;
+  document.body.appendChild(wrap);
+  document.addEventListener('keydown', rdKey);
+}
+
+/* ---------- কেউ বের হবে / কেউ যোগ হবে (3-dot menu, during a game) ---------- */
+// Only one player can leave or join at a time. Leaving freezes that player's score
+// (they stay on the scoreboard); the role count that goes down or up changes from now on.
+const PC_LABEL = { grand:'নাতি-নাতনি', kidnapper:'ছেলেধরা', doctor:'হাতুড়ে ডাক্তার' };
+const PC_ICON  = { grand:'child', kidnapper:'kidnap', doctor:'doctor' };
+let pcState = null;
+function pcKey(e){ if(e.key==='Escape') closePlayerChange(); }
+function closePlayerChange(){
+  const el = document.getElementById('playerChange');
+  if(el) el.remove();
+  document.removeEventListener('keydown', pcKey);
+  pcState = null;
+}
+function pcShell(title, body){
+  let wrap = document.getElementById('playerChange');
+  if(!wrap){
+    wrap = document.createElement('div');
+    wrap.className = 'rd-wrap';
+    wrap.id = 'playerChange';
+    wrap.onclick = e=>{ if(e.target===wrap) closePlayerChange(); };
+    document.body.appendChild(wrap);
+    document.addEventListener('keydown', pcKey);
+  }
+  wrap.innerHTML = `<div class="rd-box pc-box" role="dialog" aria-modal="true">
+      <button type="button" class="rd-close" aria-label="বন্ধ করুন">✕</button>
+      <h3 class="pc-title">${title}</h3>
+      ${body}
+    </div>`;
+  wrap.querySelector('.rd-close').onclick = closePlayerChange;
+  return wrap;
+}
+const pcDoctor = () => (state.hasDoctor ? 1 : 0);
+const pcGrand  = () => state.total - FIXED_ROLES - pcDoctor() - state.kCount;
+const pcOpt = (kind, label, sub, disabled) =>
+  `<button type="button" class="pc-opt" data-kind="${kind}" ${disabled?'disabled':''}>
+     ${icon(PC_ICON[kind])}
+     <span><span class="pc-label">${label}</span><span class="pc-sub">${sub}</span></span>
+   </button>`;
+
+function openPlayerChange(mode){
+  if(mode==='leave') pcLeaveStep1(); else pcJoinStep1();
+}
+
+/* leave: 1) who  2) which kind is reduced  3) confirm */
+function pcLeaveStep1(){
+  const eligible = state.players.filter(p=>!['nani','police'].includes(p.role));
+  if(state.total - 1 < MIN_PLAYERS){
+    pcShell('কেউ বের হবে', `<p class="pc-note">খেলায় কমপক্ষে ${bn(MIN_PLAYERS)} জন থাকতে হবে, তাই আর কেউ বের হতে পারবে না।</p>`);
+    return;
+  }
+  const list = eligible.length
+    ? eligible.map(p=>`<button type="button" class="pc-opt" data-pid="${p.id}">
+        ${icon('userMinus')}<span><span class="pc-label">${esc(p.name)}</span><span class="pc-sub">${esc(ROLE_LABEL[p.role]||'চরিত্র নেই')} · মোট ${bn(p.total||0)}</span></span>
+      </button>`).join('')
+    : '<p class="pc-note">যাকে বের করা যাবে এমন কেউ নেই।</p>';
+  const wrap = pcShell('কে বের হবে?', `<div class="pc-list">${list}</div>`);
+  wrap.querySelectorAll('.pc-opt[data-pid]').forEach(b=>{
+    b.onclick = ()=>{ pcState = { mode:'leave', pid:+b.dataset.pid }; pcLeaveStep2(); };
+  });
+}
+function pcLeaveStep2(){
+  const p = state.players.find(x=>x.id===pcState.pid);
+  if(!p){ pcLeaveStep1(); return; }
+  const grand = pcGrand(), kid = state.kCount;
+  // after one leaves, each kind must still have at least one person
+  const grandOk = grand - 1 >= 1, kidOk = kid - 1 >= 1;
+  const docOption = state.hasDoctor
+    ? pcOpt('doctor', 'হাতুড়ে ডাক্তার কমবে', 'এখন ১ জন', false)
+    : '';
+  const wrap = pcShell(`${esc(p.name)} কমবে, কোন ধরনের?`, `
+    <div class="pc-list">
+      ${pcOpt('grand', 'নাতি-নাতনি কমবে', `এখন ${bn(grand)} জন`, !grandOk)}
+      ${pcOpt('kidnapper', 'ছেলেধরা কমবে', `এখন ${bn(kid)} জন`, !kidOk)}
+      ${docOption}
+    </div>
+    <p class="pc-note">একবারে একজনই বের হতে পারবে, তাই একটাই ধরন কমবে।</p>
+    <div class="pc-actions"><button type="button" class="btn ghost" id="pcBack">${icon('back')} ফিরে যান</button></div>`);
+  wrap.querySelectorAll('.pc-opt[data-kind]').forEach(b=>{
+    b.onclick = ()=>{ pcState.kind = b.dataset.kind; pcLeaveStep3(); };
+  });
+  wrap.querySelector('#pcBack').onclick = pcLeaveStep1;
+}
+function pcLeaveStep3(){
+  const p = state.players.find(x=>x.id===pcState.pid);
+  if(!p){ pcLeaveStep1(); return; }
+  const wrap = pcShell('নিশ্চিত করুন', `
+    <p class="pc-note">${esc(p.name)} বের হলে <b>${PC_LABEL[pcState.kind]}</b> একজন কমবে। তার স্কোর এখানেই থেমে যাবে, স্কোরবোর্ডে নাম থাকবে।</p>
+    <div class="pc-actions">
+      <button type="button" class="btn ghost" id="pcNo">${icon('back')} না, ফিরে যান</button>
+      <button type="button" class="btn" id="pcYes">${icon('userMinus')} নিশ্চিত করুন</button>
+    </div>`);
+  wrap.querySelector('#pcNo').onclick = pcLeaveStep2;
+  wrap.querySelector('#pcYes').onclick = applyLeave;
+}
+function applyLeave(){
+  const p = state.players.find(x=>x.id===pcState.pid);
+  if(!p){ closePlayerChange(); return; }
+  state.retired = [...(state.retired||[]), { name:p.name, total:p.total||0, left:true, joined:!!p.joined, leftRound:state.round }];
+  state.players = state.players.filter(x=>x!==p);
+  state.total -= 1;
+  if(pcState.kind==='kidnapper') state.kCount -= 1;
+  if(pcState.kind==='doctor') state.hasDoctor = false;
+  closePlayerChange();
+  render();
+}
+
+/* সেটিং চেঞ্জ (3-dot menu): change the investigation time in minutes.
+   The new time applies from the next investigation. A running countdown is never restarted here:
+   on the investigation screen the change is saved without re-rendering. */
+function openSettingsChange(){
+  let mins = Math.max(INV_MIN, state.invMin || INV_MIN);
+  const onInvestigation = state.screen === 'investigation';
+  const note = onInvestigation
+    ? 'এখন যে তদন্ত চলছে তার সময় বদলাবে না। নতুন সময় পরের তদন্ত থেকে কার্যকর হবে।'
+    : 'নতুন সময় পরের তদন্ত থেকে কার্যকর হবে।';
+  const wrap = pcShell('সেটিং চেঞ্জ', `
+    <div class="pc-list">
+      <div class="pc-opt pc-static">
+        ${icon('magnify')}
+        <span><span class="pc-label">তদন্তের সময়</span><span class="pc-sub" id="sInvVal">${bn(mins)} মিনিট</span></span>
+      </div>
+    </div>
+    <div class="pc-actions pc-stepper">
+      <button type="button" class="btn ghost" id="sMinus" aria-label="কমান">${icon('minus')}</button>
+      <button type="button" class="btn ghost" id="sPlus" aria-label="বাড়ান">${icon('plus')}</button>
+    </div>
+    <p class="pc-note">${note}</p>
+    <div class="pc-actions">
+      <button type="button" class="btn ghost" id="sBack">${icon('back')} বাতিল</button>
+      <button type="button" class="btn" id="sYes">${icon('safe')} সেভ করুন</button>
+    </div>`);
+
+  const refresh = ()=>{
+    wrap.querySelector('#sInvVal').textContent = bn(mins) + ' মিনিট';
+    wrap.querySelector('#sMinus').disabled = mins <= INV_MIN;
+    wrap.querySelector('#sPlus').disabled  = mins >= INV_MAX;
+  };
+  refresh();
+  wrap.querySelector('#sMinus').onclick = ()=>{ mins = Math.max(INV_MIN, mins - 1); refresh(); };
+  wrap.querySelector('#sPlus').onclick  = ()=>{ mins = Math.min(INV_MAX, mins + 1); refresh(); };
+  wrap.querySelector('#sBack').onclick  = closePlayerChange;
+  wrap.querySelector('#sYes').onclick   = ()=>{
+    state.invMin = mins;
+    closePlayerChange();
+    if(!onInvestigation) render();   // never re-render the investigation screen: it restarts the countdown
+  };
+}
+
+// Warning popup: red text, a confirm button, and a way back.
+function pcWarn(title, message, okLabel, onOk, onBack){
+  const wrap = pcShell(title, `
+    <p class="pc-note warn">${message}</p>
+    <div class="pc-actions">
+      <button type="button" class="btn ghost" id="pcBack">${icon('back')} নাম বদলাই</button>
+      <button type="button" class="btn" id="pcOk">${icon('safe')} ${okLabel}</button>
+    </div>`);
+  wrap.querySelector('#pcBack').onclick = ()=>{ closePlayerChange(); if(onBack) onBack(); };
+  wrap.querySelector('#pcOk').onclick = ()=>{ onOk(); closePlayerChange(); }; // run first: onOk may still need pcState
+}
+
+/* join: 1) which kind is added  2) name  */
+function pcJoinStep1(){
+  const grand = pcGrand(), kid = state.kCount;
+  // Doctor is optional: 0 or 1 only. When one already exists the option stays visible but disabled.
+  const doctorOption = state.hasDoctor
+    ? pcOpt('doctor', 'হাতুড়ে ডাক্তার যোগ হবে', 'আছে, একজনের বেশি থাকতে পারবে না', true)
+    : pcOpt('doctor', 'হাতুড়ে ডাক্তার যোগ হবে', 'এখন ০ জন → ১ জন', false);
+  const wrap = pcShell('কে যোগ হবে?', `
+    <div class="pc-list">
+      ${pcOpt('grand', 'নাতি-নাতনি যোগ হবে', `এখন ${bn(grand)} জন → ${bn(grand+1)} জন`, false)}
+      ${pcOpt('kidnapper', 'ছেলেধরা যোগ হবে', `এখন ${bn(kid)} জন → ${bn(kid+1)} জন`, false)}
+      ${doctorOption}
+    </div>
+    <p class="pc-note">নতুন খেলোয়াড়ের স্কোর এখান থেকেই শুরু হবে।</p>`);
+  wrap.querySelectorAll('.pc-opt[data-kind]').forEach(b=>{
+    b.onclick = ()=>{ pcState = { mode:'join', kind: b.dataset.kind }; pcJoinStep2(); };
+  });
+}
+function pcJoinStep2(){
+  const label = PC_LABEL[pcState.kind];
+  const suggested = DEFAULT_NAME(state.players.length);
+  const wrap = pcShell(`নতুন ${label}`, `
+    <label class="pc-label" for="pcName">নতুন খেলোয়াড়ের নাম</label>
+    <input type="text" id="pcName" class="pc-input" maxlength="30" placeholder="${esc(suggested)}" autocomplete="off">
+    <div class="pc-actions">
+      <button type="button" class="btn ghost" id="pcBack">${icon('back')} ফিরে যান</button>
+      <button type="button" class="btn" id="pcYes">${icon('userPlus')} যোগ করুন</button>
+    </div>`);
+  const input = wrap.querySelector('#pcName');
+  setTimeout(()=>input.focus(), 50);
+  wrap.querySelector('#pcBack').onclick = pcJoinStep1;
+  wrap.querySelector('#pcYes').onclick = ()=>{
+    const name = (input.value||'').trim() || suggested;
+    const key = pcNorm(name);
+    const left = (state.retired||[]).find(r=>pcNorm(r.name)===key);
+    const active = state.players.some(p=>pcNorm(p.name)===key);
+    if(left){
+      pcWarn('ওই নামে আগে কেউ ছিল',
+        `${esc(name)} নামে আগে যে খেলোয়াড় বের হয়েছে, নতুন খেলোয়াড় সেই নামের স্কোর থেকেই শুরু হবে (${bn(left.total||0)})।`,
+        'এই নামেই রাখুন', ()=>applyJoin(name, left), ()=>pcJoinStep2());
+    } else if(active){
+      pcWarn('একই নাম আছে',
+        `${esc(name)} নামে ইতিমধ্যে একজন খেলছে। তবুও রাখলে ওই নামেই স্কোর যোগ হবে।`,
+        'তবুও রাখুন', ()=>applyJoin(name, null), ()=>pcJoinStep2());
+    } else applyJoin(name, null);
+  };
+  input.onkeydown = e=>{ if(e.key==='Enter') wrap.querySelector('#pcYes').click(); };
+}
+function applyJoin(name, left){
+  const nextId = state.players.reduce((m,p)=>Math.max(m, +p.id||0), -1) + 1;
+  // Same name as someone who left: the new player continues that name's score.
+  const startTotal = left ? (left.total||0) : 0;
+  if(left) state.retired = (state.retired||[]).filter(r=>r!==left);
+  state.players.push({ id:nextId, name, role:null, coin:null, total:startTotal, verdict:null, roundScore:0,
+                       medicine:false, cardSeen:false, payToPolice:0, handover:0, joined:true, joinedRound:state.round });
+  state.total += 1;
+  if(pcState.kind==='kidnapper') state.kCount += 1;
+  if(pcState.kind==='doctor') state.hasDoctor = true;
+  closePlayerChange();
+  render();
+}

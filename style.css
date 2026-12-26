@@ -154,7 +154,7 @@
   }
   .panel::before{
     content:"";position:absolute;inset:10px;
-    border:2px dashed var(--stitch);border-radius:18px;pointer-events:none;
+    border:2px solid var(--stitch);border-radius:18px;pointer-events:none;
   }
   .panel > *{position:relative}
   .panel.game-panel{max-width:520px}
@@ -224,7 +224,7 @@
   .coin-btn.pitha.selected{background:var(--pitha);border-color:var(--pitha);color:#fff}
   .coin-btn.poison.selected{background:var(--plum);border-color:var(--plum);color:#fff}
   table{width:100%;border-collapse:collapse;font-size:.88rem;margin-bottom:6px}
-  th,td{text-align:left;padding:8px 6px;border-bottom:2px dashed var(--cream-2)}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--cream-2)}
   th{color:var(--ink-soft);font-weight:700}
   .vd{display:inline-flex;align-items:center;gap:.35em;white-space:nowrap}
   .vd.good{color:var(--leaf-dark)}
@@ -416,7 +416,7 @@ body.no-anim .intro-on .coin-row,body.no-anim .intro-on .coin-btns{animation:non
 }
 
 /* ---------- Setup & round screens: fixed card, inner scroll ----------
-   The dashed border belongs to .panel, so only .setup-scroll moves; the card keeps its size. */
+   The solid border belongs to .panel, so only .setup-scroll moves; the card keeps its size. */
 #app > section.panel.setup-panel{
   display:flex;flex-direction:column;
   height:min(600px,86vh);max-height:86vh;overflow:hidden !important;
@@ -434,7 +434,7 @@ body.no-anim .intro-on .coin-row,body.no-anim .intro-on .coin-btns{animation:non
 .role-list{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 .role-row{display:flex;align-items:center;justify-content:space-between;gap:10px;
   background:#fffdf5;border:2px solid var(--cream-2);border-radius:16px;padding:10px 14px}
-.role-row.locked{background:#f6f0d6;border-style:dashed;border-color:var(--stitch)}
+.role-row.locked{background:#f6f0d6;border-style:solid;border-color:rgba(139,111,58,.28)}
 .role-row.auto{background:#eef6e6;border-color:var(--mint)}
 .rname{display:flex;align-items:center;gap:.45em;font-weight:700}
 .rname .ico{color:var(--leaf-dark)}
@@ -484,7 +484,7 @@ body.no-anim .intro-on .coin-row,body.no-anim .intro-on .coin-btns{animation:non
 .setup-foot .btn.ghost{margin-top:8px}
 
 
-/* ---------- Back button: small, top-left, inside the card (never on the dashed border) ---------- */
+/* ---------- Back button: small, top-left, inside the card (never on the solid border) ---------- */
 .card-head{flex:none;display:flex;justify-content:flex-start;padding-bottom:6px}
 .back-top{
   width:auto;margin:0;display:inline-flex;align-items:center;gap:.35em;
@@ -495,8 +495,8 @@ body.no-anim .intro-on .coin-row,body.no-anim .intro-on .coin-btns{animation:non
 .back-top:hover{background:var(--cream-2)}
 .back-top:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
 
-/* ---------- Back button: small round icon, inside the card, just below the dashed border ----------
-   Placed in the card's top padding (not on the dashed line, not in the scroll area). */
+/* ---------- Back button: small round icon, inside the card, just below the solid border ----------
+   Placed in the card's top padding (not on the solid line, not in the scroll area). */
 .panel > .back-fab{
   position:absolute; top:24px; left:24px; z-index:5;
   width:38px; height:38px; display:inline-flex; align-items:center; justify-content:center;
@@ -509,7 +509,7 @@ body.no-anim .intro-on .coin-row,body.no-anim .intro-on .coin-btns{animation:non
 .panel > .back-fab:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
 @media (max-width:720px){ .panel > .back-fab{top:26px;left:22px} }
 
-/* ---------- Game menu (three dots, top-right, inside the card, below the dashed border) ---------- */
+/* ---------- Game menu (three dots, top-right, inside the card, below the solid border) ---------- */
 .panel > .game-menu-btn{
   position:absolute; top:24px; right:24px; z-index:5;
   width:38px; height:38px; display:inline-flex; align-items:center; justify-content:center;
@@ -548,10 +548,10 @@ body.no-anim .intro-on .coin-row,body.no-anim .intro-on .coin-btns{animation:non
 .save-del:hover{background:#fbe9e9}
 
 /* Police investigation time: sits inside the police box, a little indented */
-.role-group{display:flex;flex-direction:column;border:2px dashed var(--stitch);border-radius:18px;background:#f6f0d6;overflow:hidden}
+.role-group{display:flex;flex-direction:column;border:1px solid rgba(139,111,58,.28);border-radius:18px;background:#f6f0d6;overflow:hidden}
 .role-group .role-row{border:none;border-radius:0;background:transparent;margin:0}
 .role-group .role-row.locked{padding-bottom:8px}
-.role-group .role-row.sub{padding-top:8px;border-top:1px dashed var(--stitch);font-size:.95em}
+.role-group .role-row.sub{padding-top:8px;border-top:1px solid rgba(139,111,58,.28);font-size:.95em}
 .role-group .role-row.sub .rname{font-weight:600;color:var(--ink-soft)}
 .role-group .stepper button{width:34px;height:34px}
 .role-group .stepper .val{min-width:auto;font-size:1rem;white-space:nowrap}
@@ -716,7 +716,7 @@ body.no-anim .intro-on .coin-row,body.no-anim .intro-on .coin-btns{animation:non
 .rcard.police{flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden}
 .rcard.police .rmain{display:flex;align-items:center;gap:12px;padding:12px 14px}
 .rsubrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;
-  border-top:1.5px dashed var(--stitch);background:rgba(255,255,255,.35)}
+  border-top:1px solid rgba(139,111,58,.28);background:rgba(255,255,255,.35)}
 .rsubname{display:flex;align-items:center;gap:8px;font-weight:500;font-size:.92rem;color:var(--ink-soft)}
 .rsubname .ico{width:18px;height:18px;color:var(--leaf-dark)}
 .rstep{display:flex;align-items:center;gap:8px}
@@ -874,7 +874,7 @@ body.no-anim .intro-on .coin-row,body.no-anim .intro-on .coin-btns{animation:non
 .role-stack .rfixed,
 .role-stack .rval{font-weight:800 !important}
 
-/* Round label: small text inside the card, just below the dashed border */
+/* Round label: small text inside the card, just below the solid border */
 body.has-round-tag .panel::after{
   content:var(--round-label,"");
   position:absolute; top:18px; left:0; right:0; text-align:center;
@@ -973,7 +973,7 @@ table tr.rank-3 td{background:rgba(205,178,122,.30);color:var(--ink);font-weight
 .site-footer{
   width:100%;margin-top:22px;padding-top:20px;box-sizing:border-box;
   display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;
-  border-top:2px dashed rgba(29,77,42,.35);
+  border-top:2px solid rgba(29,77,42,.35);
 }
 .site-footer .sf-text{
   margin:0;max-width:380px;padding:9px 18px;border-radius:999px;
@@ -982,7 +982,7 @@ table tr.rank-3 td{background:rgba(205,178,122,.30);color:var(--ink);font-weight
 }
 .site-footer .sf-qr{
   width:132px;height:132px;box-sizing:border-box;padding:8px;
-  background:var(--cream);border:2px dashed var(--stitch);border-radius:18px;
+  background:var(--cream);border:2px solid var(--stitch);border-radius:18px;
   box-shadow:0 6px 16px rgba(20,50,20,.22);
 }
 .site-footer .sf-qr svg{width:100%;height:100%;display:block}
@@ -995,8 +995,8 @@ table tr.rank-3 td{background:rgba(205,178,122,.30);color:var(--ink);font-weight
 .site-footer .sf-url:hover{text-decoration:underline}
 
 
-/* ---------- Breathing room inside the dashed border ----------
-   Keeps the round label and the corner buttons clear of the dashed line. */
+/* ---------- Breathing room inside the solid border ----------
+   Keeps the round label and the corner buttons clear of the solid line. */
 .panel.game-panel{ padding-top:64px; }
 body.has-round-tag .panel::after{ top:26px; }
 .panel > .back-fab,
@@ -1039,7 +1039,7 @@ body.has-round-tag .panel::after{ top:26px; }
 
 /* ---------- How-to-play screen ---------- */
 .help-body{scrollbar-width:thin;scrollbar-color:var(--stitch) transparent}
-.help-sec{background:var(--cream);border:1.5px dashed var(--stitch);border-radius:16px;padding:12px 14px 10px;margin:0 0 12px}
+.help-sec{background:var(--cream);border:1px solid rgba(139,111,58,.28);border-radius:16px;padding:12px 14px 10px;margin:0 0 12px}
 .help-h{margin:0 0 8px;font-size:1.05rem;color:var(--leaf-dark);display:flex;align-items:center;gap:8px;font-weight:700}
 .help-h .ico{width:22px;height:22px;flex:0 0 22px;color:var(--leaf)}
 .help-h .ico svg{width:100%;height:100%}
@@ -1051,7 +1051,7 @@ body.has-round-tag .panel::after{ top:26px; }
 .help-body b.pos{color:var(--leaf-dark);background:var(--mint)}
 .help-body b.neg{color:var(--bad);background:#f6dcdc}
 .help-body .pt-block{margin:0 0 8px}
-.help-body .pt-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 2px;border-bottom:1px dotted var(--stitch);line-height:1.5}
+.help-body .pt-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 2px;border-bottom:1px solid rgba(139,111,58,.28);line-height:1.5}
 .help-body .pt-row:last-child{border-bottom:none}
 .help-body .pt-row > span{flex:1;min-width:0}
 .help-body .pt-row > b{flex:0 0 auto;text-align:right;font-size:.95em;border-radius:999px;padding:1px 10px;white-space:nowrap}
@@ -1066,7 +1066,7 @@ body.has-round-tag .panel::after{ top:26px; }
 .help-body .pts-title{font-size:1rem;margin:12px 0 4px}
 .help-back{position:sticky;bottom:0;margin-top:14px;z-index:2;box-shadow:0 -10px 14px var(--cream)}
 
-/* Rules screen v3: the dashed frame stays fixed; only the text inside scrolls, with no visible scrollbar */
+/* Rules screen v3: the solid frame stays fixed; only the text inside scrolls, with no visible scrollbar */
 .panel.help-panel{overflow:hidden;max-height:88vh;padding-bottom:22px}
 .help-body{
   max-height:calc(88vh - 190px);min-height:160px;overflow-y:auto;
@@ -1101,7 +1101,7 @@ body.has-round-tag .panel::after{ top:26px; }
 .lg-police{margin:0 0 2px;color:var(--ink-soft);font-size:.92rem}
 .lg-police b{color:var(--ink)}
 .lg-intro{margin:6px auto 12px;max-width:34ch;color:var(--ink-soft);font-size:.86rem;line-height:1.6}
-.lg-sec{background:#fffdf5;border:1.5px dashed var(--stitch);border-radius:16px;padding:10px 12px 6px;margin:0 0 12px}
+.lg-sec{background:#fffdf5;border:1px solid rgba(139,111,58,.28);border-radius:16px;padding:10px 12px 6px;margin:0 0 12px}
 .lg-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .lg-head .ico{width:22px;height:22px;flex:0 0 22px;color:var(--leaf)}
 .lg-head .ico svg{width:100%;height:100%}
@@ -1121,3 +1121,312 @@ body.has-round-tag .panel::after{ top:26px; }
 .lg-num{min-width:34px;text-align:center;font-weight:800;font-size:1.1rem;color:var(--ink)}
 .lg-check{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.88rem;color:var(--ink-soft);font-weight:600;white-space:nowrap}
 .lg-empty{color:var(--ink-soft);font-size:.88rem;padding:6px 2px 8px}
+/* Ledger stepper uses the same look as the other +/− controls (.rstep). */
+/* Typed amounts in the ledger are shown bold */
+.lg-ctl .lg-amt{font-weight:800;color:var(--ink)}
+/* The hand-over count (ধরিয়ে দেওয়া ছেলেধরা) is bold too */
+.lg-sec .rstep .rval{font-weight:800;color:var(--ink)}
+/* Hand-over stepper: the count sits exactly between the − and + buttons */
+.lg-sec .rstep{gap:12px;justify-content:center;min-width:136px}
+.lg-sec .rstep .rval{min-width:28px;text-align:center;display:inline-block}
+
+/* Dashed frame: one fixed frame over the whole screen, so it never scrolls away.
+   The old frame lived on .panel and scrolled with the content. */
+.panel::before{display:none !important}
+
+/* PC: every menu/game screen is one fixed-size page in the middle of the window.
+   The solid frame belongs to the page (#app), not to the card, so it stays put while the content scrolls. */
+@media (min-width:721px){
+  #app:has(> section.panel){
+    position:relative; display:block !important;
+    width:min(480px,92vw) !important; height:min(780px,92vh);
+    margin:auto;
+  }
+  #app:has(> section.panel)::before{
+    content:""; position:absolute; inset:10px; z-index:40; pointer-events:none;
+    border:2px solid var(--stitch); border-radius:18px;
+  }
+  #app > section.panel{
+    position:relative; inset:auto; width:100% !important; height:100% !important;
+    max-width:none !important; max-height:none !important; margin:0; box-sizing:border-box;
+    overflow-y:auto; scrollbar-width:none; -ms-overflow-style:none;
+    border-radius:26px;
+  }
+  #app > section.panel::-webkit-scrollbar{display:none}
+  #app > section.panel.setup-panel{overflow:hidden}
+  #app > section.panel.help-panel .help-body{max-height:none; overflow:visible}
+  #app > section.panel.help-panel{overflow-y:auto}
+  .panel.help-panel .help-back{position:relative; bottom:auto}
+}
+
+/* Rules screen: close (×) button, top-right corner */
+.panel.help-panel{position:relative}
+.help-x{position:absolute;top:14px;right:14px;z-index:5;width:38px;height:38px;border-radius:50%;
+  border:2px solid var(--stitch);background:#fffdf5;display:grid;place-items:center;cursor:pointer;padding:0;margin:0}
+.help-x .ico{width:18px;height:18px;color:var(--leaf-dark)}
+.help-x:active{transform:translateY(1px)}
+.help-x:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+
+/* ---------- Minimal buttons: flat fill, no border, no drop shadow, no 3D edge ---------- */
+.btn,
+.btn:hover,
+.btn:active,
+.btn:focus,
+.btn:focus-visible,
+.save-actions .btn,
+.exit-actions .btn,
+.setup-foot .btn{
+  border:none !important;
+  box-shadow:none !important;
+  transform:none !important;
+}
+.btn:active{opacity:.88}
+.btn.ghost{border:none !important;background:var(--cream-2) !important;color:var(--ink) !important;box-shadow:none !important}
+.btn.ghost:hover{background:#ece4c3 !important}
+
+/* Round and small buttons: soft tinted fill, no border, no shadow */
+.back-fab,
+.panel > .back-fab,
+.back-top,
+.help-x,
+.game-menu-btn,
+.count-btn,
+.stepper button,
+.rstep button,
+.lg-step{
+  border:none !important;
+  box-shadow:none !important;
+  background:var(--cream-2) !important;
+}
+.back-fab:hover,.back-top:hover,.help-x:hover,.game-menu-btn:hover,
+.count-btn:not(:disabled):hover,.stepper button:not(:disabled):hover,.rstep button:not(:disabled):hover,.lg-step:not(:disabled):hover{
+  background:#ece4c3 !important;
+}
+.back-fab:active,.back-top:active,.help-x:active,.game-menu-btn:active,
+.count-btn:not(:disabled):active,.stepper button:not(:disabled):active,.rstep button:not(:disabled):active,.lg-step:not(:disabled):active{
+  transform:scale(.94) !important;
+}
+.rstep button:disabled,.stepper button:disabled,.count-btn:disabled,.lg-step:disabled{background:transparent !important;opacity:.35}
+
+/* Rules screen (PC): the title and the menu button stay still; only the text area scrolls,
+   and it is padded so the text never runs into the solid frame. The × is fixed to the page. */
+@media (min-width:721px){
+  #app > section.panel.help-panel{
+    display:flex; flex-direction:column; overflow:hidden !important;
+    padding:30px 0 0 !important;
+  }
+  #app > section.panel.help-panel > h2{flex:none; margin:4px 64px 12px; text-align:center}
+  #app > section.panel.help-panel .help-body{
+    flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-width:none;
+    max-height:none; padding:4px 40px 16px;
+  }
+  #app > section.panel.help-panel .help-body::-webkit-scrollbar{display:none}
+  #app > section.panel.help-panel .help-back{flex:none; margin:8px 40px 26px; position:relative; bottom:auto}
+  #app > .help-x{position:absolute; top:22px; right:22px; z-index:50}
+}
+/* Phone: the × stays fixed at the top-right of the screen */
+@media (max-width:720px){
+  #app > .help-x{position:fixed; top:calc(env(safe-area-inset-top,0px) + 14px); right:14px; z-index:30}
+}
+#app > section.panel.help-panel .help-back{width:auto !important; box-sizing:border-box}
+
+/* Restore the +/− buttons to their original colours (undo the flat/minimal change for these only) */
+.rstep button,
+.stepper button{
+  border:2px solid var(--stitch) !important;
+  background:#fffdf5 !important;
+  color:var(--ink);
+}
+.rstep button:not(:disabled):hover,
+.stepper button:not(:disabled):hover{background:#fffdf5 !important}
+.rstep button:disabled,
+.stepper button:disabled{background:#fffdf5 !important;opacity:.4}
+.rstep button{box-shadow:none !important}
+.stepper button{box-shadow:0 3px 0 var(--cream-2) !important}
+.count-btn,
+.count-btn:not(:disabled){
+  background:linear-gradient(180deg,var(--leaf),#3f8747) !important;
+  color:#fff;border:none !important;
+  box-shadow:0 5px 0 var(--leaf-dark),0 10px 16px rgba(20,50,20,.18) !important;
+}
+.count-btn:not(:disabled):hover{background:linear-gradient(180deg,var(--leaf),#3f8747) !important}
+.count-btn:disabled{background:#e3ead8 !important;color:#9aaa90;box-shadow:none !important}
+.count-btn:not(:disabled):active{transform:translateY(3px) !important;box-shadow:0 2px 0 var(--leaf-dark) !important}
+
+/* ---------- Main menu: card-style options that match the village theme ---------- */
+.menu-panel .menu{gap:10px;padding:8px 4px 6px;width:100%}
+.menu-panel .menu-btn{
+  max-width:none; width:100%; justify-content:flex-start; text-align:left;
+  background:#fffdf5; border:1.5px solid rgba(139,111,58,.28); border-radius:18px;
+  padding:10px 16px 10px 10px; gap:14px; font-size:1.05rem; font-weight:700;
+  box-shadow:0 2px 0 rgba(120,90,40,.12); transition:background .2s, border-color .2s, transform .15s;
+}
+.menu-panel .menu-btn .ico{
+  flex:0 0 42px; width:42px; height:42px; padding:10px; box-sizing:border-box;
+  border-radius:14px; background:var(--cream-2); color:var(--leaf-dark);
+  display:grid; place-items:center;
+}
+.menu-panel .menu-btn .ico svg{width:100%; height:100%}
+.menu-panel .menu-btn::after{
+  content:'›'; margin-left:auto; font-size:1.5rem; font-weight:400; color:var(--leaf-dark); line-height:1;
+}
+.menu-panel .menu-btn:hover,
+.menu-panel .menu-btn.sel{
+  background:#fffdf5; border-color:rgba(139,111,58,.28); transform:none;
+}
+.menu-panel .menu-btn.sel .ico{background:var(--cream-2)}
+.menu-panel .menu-btn:active{transform:translateY(1px)}
+
+/* Main menu: solid border around the whole menu box; the option cards keep their soft solid border */
+.menu-panel .menu-btn{border:1.5px solid rgba(139,111,58,.28)}
+
+.menu-panel{border:2px solid var(--stitch) !important; border-radius:26px}
+
+/* Main menu box: a little smaller and tighter */
+.welcome .menu-panel{max-width:360px !important; width:100%; margin:0 auto; padding:26px 22px 22px !important; box-sizing:border-box}
+.menu-panel .menu{padding:4px 0 2px}
+
+/* Main menu box: same solid frame (inset inside the card) as the other pages */
+.welcome .menu-panel{border:none !important}
+.welcome .menu-panel::before{
+  display:block !important; content:""; position:absolute; inset:10px; z-index:0;
+  border:2px solid var(--stitch); border-radius:18px; pointer-events:none;
+}
+
+/* Main menu: the outer box has no cream fill */
+.welcome .menu-panel{background:transparent !important; box-shadow:none !important}
+
+/* Main menu: remove the solid frame inside the box too */
+.welcome .menu-panel::before{display:none !important}
+
+/* Main menu: visible solid box around the menu options */
+.welcome .menu-panel.menu-panel{
+  border:none !important; border-radius:22px !important;
+  background:rgba(255,247,222,.72) !important; box-shadow:0 4px 14px rgba(90,70,30,.12) !important;
+  padding:18px 16px 16px !important;
+}
+
+/* Round results: clickable rows and the points-detail popup */
+.res-row{cursor:pointer;transition:background .15s}
+.res-row:hover,.res-row:focus-visible{background:var(--cream-2);outline:none}
+.rd-wrap{position:fixed;inset:0;background:rgba(40,30,15,.45);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;z-index:300}
+.rd-box{position:relative;background:var(--cream);border:none;border-radius:20px;max-width:360px;width:100%;max-height:86vh;overflow:auto;padding:16px 14px 14px;box-sizing:border-box;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.rd-close{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:none;background:var(--cream-2);color:var(--leaf-dark);font-size:1.1rem;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.rd-close:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+.rd-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding-right:40px;flex-wrap:wrap}
+.rd-name{font-family:var(--font-head);font-weight:800;color:var(--ink);font-size:.95rem}
+.rd-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:6px 0;border-bottom:1px solid var(--cream-2)}
+.rd-label{font-weight:700;color:var(--ink);font-size:.82rem;line-height:1.3}
+.rd-detail{font-size:.72rem;color:var(--ink-soft);margin-top:1px;line-height:1.3}
+.rd-pts{font-weight:800;font-size:.86rem;white-space:nowrap}
+.rd-pos{color:var(--leaf-dark)}
+.rd-neg{color:var(--bad)}
+.rd-zero{color:var(--ink-soft)}
+.rd-sum{margin-top:10px;padding-top:9px;border-top:1.5px solid var(--cream-2);text-align:center}
+.rd-expr{font-weight:700;color:var(--ink);font-size:1rem;margin-bottom:6px;word-break:break-word}
+.rd-final{font-size:.86rem;color:var(--ink)}
+.rd-final b{color:var(--leaf-dark)}
+.rd-total{font-size:.9rem;color:var(--ink-soft);margin-top:4px}
+.rd-empty{color:var(--ink-soft);text-align:center}
+
+/* Player change popup (কেউ বের হবে / কেউ যোগ হবে) */
+.pc-box{max-width:360px}
+.pc-title{font-family:var(--font-head);font-weight:800;color:var(--ink);font-size:1rem;margin:0 42px 12px 0;line-height:1.3}
+.pc-list{display:flex;flex-direction:column;gap:8px}
+.pc-opt{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:14px;border:1.5px solid rgba(139,111,58,.28);background:#fffdf5;color:var(--ink);font:inherit;text-align:left;cursor:pointer;box-shadow:0 2px 0 rgba(120,90,40,.10);transition:background .15s}
+.pc-opt:hover:not(:disabled),.pc-opt:focus-visible{background:var(--cream-2);outline:none}
+.pc-opt:disabled{opacity:.45;cursor:not-allowed}
+.pc-opt .ico{flex:0 0 36px;width:36px;height:36px;padding:8px;box-sizing:border-box;border-radius:12px;background:var(--cream-2);color:var(--leaf-dark);display:grid;place-items:center}
+.pc-opt .ico svg{width:100%;height:100%}
+.pc-opt > span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pc-label{font-weight:700;color:var(--ink);font-size:.92rem;line-height:1.25}
+.pc-sub{font-size:.76rem;color:var(--ink-soft);line-height:1.3}
+.pc-note{font-size:.8rem;color:var(--ink-soft);line-height:1.45;margin:10px 2px 0}
+.pc-note b{color:var(--leaf-dark)}
+.pc-actions{display:flex;gap:8px;margin-top:12px}
+.pc-actions .btn{flex:1;margin:0}
+.pc-input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1.5px solid var(--stitch);background:#fffdf5;font:inherit;font-size:.95rem;color:var(--ink);margin:4px 0 0}
+.pc-input:focus{outline:3px solid var(--leaf);outline-offset:1px}
+label.pc-label{display:block;margin-bottom:4px}
+
+/* Scoreboard: small icon marks for players who left (minus) or joined (plus) */
+.chg{display:inline-grid;place-items:center;width:18px;height:18px;margin-left:4px;vertical-align:middle;opacity:.6;background:none;border-radius:0}
+.chg .ico{width:14px;height:14px;padding:0;background:transparent;color:inherit;stroke-width:1.6}
+.chg .ico svg{width:100%;height:100%}
+.chg-out{color:var(--bad)}
+.chg-in{color:var(--leaf-dark)}
+
+/* Scoreboard header: players on the left, rounds on the right */
+.sb-meta{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:0 0 6px;color:var(--ink-soft);font-size:.92rem}
+.sb-meta b{color:var(--leaf-dark)}
+
+/* Duplicate names: red border on the name box, red warning text in popups */
+.nameInput.dup{border-color:var(--bad) !important;box-shadow:0 0 0 2px rgba(162,59,59,.18)}
+.pc-note.warn{color:var(--bad);font-weight:600}
+
+
+/* Results screen: next-round add/remove section */
+.res-change{margin:14px 0 12px;padding:12px;border:2px dashed var(--stitch);border-radius:14px;background:var(--cream)}
+.res-change-title{margin:0 0 10px;font-weight:700;color:var(--ink);text-align:center}
+.res-change-note{margin:10px 0 0;font-size:.85rem;color:var(--ink-soft);text-align:center}
+
+/* সেটিং চেঞ্জ dialog */
+.pc-static{cursor:default}
+.pc-stepper{justify-content:center}
+
+/* No double-tap zoom anywhere in the game (taps and scrolling still work normally). */
+html, body,
+button, a, input, select, textarea, label,
+[role="button"], [tabindex],
+.menu-btn, .pc-opt, .res-row, .game-menu-btn, .game-menu-item,
+.sugBtn, .sug-item, .rd-close, .exit-actions .btn, .btn {
+  touch-action: manipulation;
+}
+
+/* Buttons in the add / remove / results / settings dialogs stay on ONE line on phones.
+   Text shrinks a little on narrow screens and, if still too long, ends with an ellipsis. */
+.exit-actions .btn,
+.pc-actions .btn,
+.res-change .btn,
+.pc-box .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  padding-left: 6px;
+  padding-right: 6px;
+  font-size: clamp(.72rem, 3.2vw, .9rem);
+  line-height: 1.2;
+}
+.exit-actions .btn svg,
+.pc-actions .btn svg,
+.res-change .btn svg,
+.pc-box .btn svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+/* player-change option rows: keep the name and its sub-line from wrapping into extra lines */
+.pc-opt .pc-label,
+.pc-opt .pc-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* size each button to its own label so the longer one never wraps */
+.exit-actions .btn,
+.pc-actions .btn {
+  flex: 1 1 auto;
+  width: auto;
+}
+/* narrow phones: a little smaller text and tighter gap so both bottom buttons fit on one line */
+@media (max-width: 420px){
+  .exit-actions{gap:6px}
+  .exit-actions .btn,
+  .pc-actions .btn,
+  .res-change .btn{ font-size: clamp(.68rem, 3vw, .85rem); padding-left:5px; padding-right:5px; gap:4px }
+}
