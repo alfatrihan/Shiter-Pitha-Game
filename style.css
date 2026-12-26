@@ -955,7 +955,7 @@ body.has-round-tag .panel::after{
 
 
 /* ---------- আগের খেলা: two tabs (সংরক্ষিত খেলা / খেলার ইতিহাস) ---------- */
-.save-tabs{display:flex;gap:8px;margin:6px 0 10px;background:#f3ead0;border-radius:999px;padding:4px}
+.save-tabs{display:flex;align-items:center;gap:6px;margin:6px 0 10px;background:#f3ead0;border-radius:999px;padding:4px}
 .save-tab{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:999px;
   background:transparent;color:var(--ink-soft);font-family:var(--font-text);font-weight:700;font-size:.92rem;padding:9px 10px;cursor:pointer}
 .save-tab .ico{width:16px;height:16px}
@@ -1670,3 +1670,25 @@ button.tr-status{ cursor:pointer; }
 .tr-scan video{ width:100%; aspect-ratio:1 / 1; object-fit:cover; border-radius:14px; background:#000; }
 .tr-scan-view{ width:100%; }
 .tr-scan-view video{ width:100%; aspect-ratio:1 / 1; object-fit:cover; border-radius:14px; background:#000; display:block; }
+
+/* ===== Import screen: two clear options (camera / paste code) ===== */
+.imp-opt{ margin-top:10px; }
+.imp-opt h3{ display:flex; align-items:center; gap:6px; }
+.imp-opt h3 .ico{ width:18px; height:18px; }
+.imp-opt .muted{ margin:0 0 8px; font-size:.88rem; line-height:1.5; }
+.imp-opt .tr-actions .btn{ margin-top:0; }
+.imp-opt .tr-code{ min-height:84px; margin-top:0; }
+.tr-copy .tr-code{ margin-top:8px; }
+.tr-copy .tr-actions .btn{ margin-top:0; }
+
+/* Reveal buttons: the code / paste box stays hidden until its button is tapped */
+.tr-copy .btn, .imp-opt > .btn{ margin-top:0; width:100%; }
+.tr-copy [hidden], .imp-opt [hidden]{ display:none !important; }
+
+/* Saves tabs: the selected tab shows icon + name on one line; the others show only their icon. */
+.save-tab{ flex:0 0 auto; white-space:nowrap; padding:9px 14px !important; }
+.save-tab.on{ flex:1 1 auto; }
+.save-tab .ico{ width:18px !important; height:18px !important; }
+.save-tab:not(.on) .save-tab-lbl{ display:none; }
+.save-tab-lbl{ overflow:hidden; text-overflow:ellipsis; }
+

@@ -225,9 +225,9 @@ function renderSaves(){
   const saved = readSaves();
   const hist = readHistory();
   const tabs = `<div class="save-tabs" role="tablist">
-      <button type="button" role="tab" class="save-tab ${savesTab==='saved'?'on':''}" data-tab="saved">${icon('save')} সংরক্ষিত খেলা</button>
-      <button type="button" role="tab" class="save-tab ${savesTab==='history'?'on':''}" data-tab="history">${icon('trophy')} খেলার ইতিহাস</button>
-      <button type="button" role="tab" class="save-tab ${savesTab==='import'?'on':''}" data-tab="import">${icon('transfer')} ইম্পোর্ট</button>
+      <button type="button" role="tab" title="সংরক্ষিত খেলা" aria-label="সংরক্ষিত খেলা" class="save-tab ${savesTab==='saved'?'on':''}" data-tab="saved">${icon('save')}<span class="save-tab-lbl">সংরক্ষিত খেলা</span></button>
+      <button type="button" role="tab" title="খেলার ইতিহাস" aria-label="খেলার ইতিহাস" class="save-tab ${savesTab==='history'?'on':''}" data-tab="history">${icon('trophy')}<span class="save-tab-lbl">খেলার ইতিহাস</span></button>
+      <button type="button" role="tab" title="ইম্পোর্ট" aria-label="ইম্পোর্ট" class="save-tab ${savesTab==='import'?'on':''}" data-tab="import">${icon('transfer')}<span class="save-tab-lbl">ইম্পোর্ট</span></button>
     </div>`;
   let body;
   if(savesTab === 'saved'){
@@ -2389,6 +2389,14 @@ async function renderTransfer(){
       <div class="tr-card tr-qr-card">
         <div id="trQR" class="tr-qr"><span class="muted">QR তৈরি হচ্ছে…</span></div>
       </div>
+      <div class="tr-card tr-copy">
+        <button type="button" class="btn ghost" id="trShowCode"><span id="trShowLbl">কোড দেখুন (QR স্ক্যান না হলে)</span></button>
+        <div id="trCodeWrap" hidden>
+          <textarea class="tr-code" id="trCode" readonly rows="4" placeholder="কোড তৈরি হচ্ছে…"></textarea>
+          <div class="tr-actions"><button type="button" class="btn ghost" id="trCopy">কপি করুন</button></div>
+          <p class="muted tr-msg" id="trCopyMsg"></p>
+        </div>
+      </div>
       ${summaryRows(payload.round, payload.settings, payload.players, payload.retired, null)}
     </div>
   </section>`;
@@ -2399,15 +2407,52 @@ async function renderTransfer(){
   document.getElementById('trQR').innerHTML = svg
     ? svg
     : `<span class="muted">এই খেলার তথ্য একটি QR কোডে ধরছে না।</span>`;
+  const codeBox = document.getElementById('trCode');
+  if(codeBox) codeBox.value = code;
+  const showBtn = document.getElementById('trShowCode');
+  if(showBtn) showBtn.onclick = ()=>{
+    const wrap = document.getElementById('trCodeWrap');
+    const lbl = document.getElementById('trShowLbl');
+    if(!wrap) return;
+    wrap.hidden = !wrap.hidden;
+    if(lbl) lbl.textContent = wrap.hidden ? 'কোড দেখুন (QR স্ক্যান না হলে)' : 'কোড লুকান';
+  };
+  const copyBtn = document.getElementById('trCopy');
+  if(copyBtn) copyBtn.onclick = async ()=>{
+    const box = document.getElementById('trCode');
+    const msgEl = document.getElementById('trCopyMsg');
+    if(!box || !box.value) return;
+    try{
+      await navigator.clipboard.writeText(box.value);
+      if(msgEl) msgEl.textContent = 'কপি হয়েছে। এখন অন্য ফোনের ইম্পোর্ট পাতায় পেস্ট করুন।';
+    }catch(e){
+      box.focus(); box.select();
+      if(msgEl) msgEl.textContent = 'লেখাটি সিলেক্ট করা হয়েছে, এখন কপি করুন।';
+    }
+  };
 }
 
 /* ---------- Import tab (in আগের খেলা) ---------- */
 function importBodyHTML(){
   const head = `
-    <p class="muted" style="text-align:center">অন্য ফোনের "ফোনে ট্রান্সফার" স্ক্রিনের QR কোড স্ক্যান করুন।</p>
-    <div class="tr-actions">
-      <button type="button" class="btn" id="impScan">${icon('magnify')} ক্যামেরা দিয়ে স্ক্যান</button>
-      <button type="button" class="btn ghost" id="impPhoto">${icon('download')} QR-এর ছবি থেকে</button>
+    <p class="muted" style="text-align:center">অন্য ফোনের "ফোনে ট্রান্সফার" স্ক্রিন থেকে কোড নিন।</p>
+    <div class="tr-card imp-opt">
+      <h3>${icon('magnify')} ক্যামেরা দিয়ে স্ক্যান</h3>
+      <p class="muted">অন্য ফোনের QR কোডটি ক্যামেরার সামনে ধরুন।</p>
+      <div class="tr-actions">
+        <button type="button" class="btn" id="impScan">${icon('magnify')} ক্যামেরা চালু করুন</button>
+        <button type="button" class="btn ghost" id="impPhoto">${icon('download')} QR-এর ছবি থেকে</button>
+      </div>
+    </div>
+    <div class="tr-card imp-opt">
+      <button type="button" class="btn ghost" id="impShowPaste"><span id="impShowLbl">কোড পেস্ট করুন</span></button>
+      <div id="impPasteWrap" hidden>
+        <p class="muted">ক্যামেরায় স্ক্যান না হলে, "কোড কপি করুন" দিয়ে নেওয়া লেখাটি এখানে পেস্ট করুন।</p>
+        <textarea class="tr-code" id="impCode" rows="4" placeholder="এখানে কোড পেস্ট করুন"></textarea>
+        <div class="tr-actions">
+          <button type="button" class="btn" id="impPasteGo">${icon('play')} কোড ইম্পোর্ট করুন</button>
+        </div>
+      </div>
     </div>
     <input type="file" id="impPhotoInput" accept="image/*" hidden>
     <p class="muted tr-msg" id="impErr"></p>`;
@@ -2438,6 +2483,23 @@ function wireImport(){
       const hit = codes.find(c => c.rawValue && c.rawValue.startsWith('SHP'));
       if(hit) importFromText(hit.rawValue); else setImpErr('ছবিতে QR কোড পাওয়া যায়নি।');
     }catch(err){ setImpErr('ছবিটি পড়া যায়নি।'); }
+  };
+  const showPaste = document.getElementById('impShowPaste');
+  if(showPaste) showPaste.onclick = ()=>{
+    const wrap = document.getElementById('impPasteWrap');
+    const lbl = document.getElementById('impShowLbl');
+    if(!wrap) return;
+    wrap.hidden = !wrap.hidden;
+    if(lbl) lbl.textContent = wrap.hidden ? 'কোড পেস্ট করুন' : 'বন্ধ করুন';
+    if(!wrap.hidden){ const box = document.getElementById('impCode'); if(box) box.focus(); }
+  };
+  const pasteBtn = document.getElementById('impPasteGo');
+  if(pasteBtn) pasteBtn.onclick = async ()=>{
+    const box = document.getElementById('impCode');
+    const text = box ? box.value.trim() : '';
+    if(!text){ setImpErr('আগে কোডটি পেস্ট করুন।'); return; }
+    setImpErr('');
+    await importFromText(text);
   };
   document.querySelectorAll('.tr-status[data-i]').forEach(b=>{
     b.onclick = ()=>{
