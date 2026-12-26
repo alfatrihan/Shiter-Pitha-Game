@@ -1692,3 +1692,233 @@ button.tr-status{ cursor:pointer; }
 .save-tab:not(.on) .save-tab-lbl{ display:none; }
 .save-tab-lbl{ overflow:hidden; text-overflow:ellipsis; }
 
+
+/* ---------- About: fixed bottom button + popup ---------- */
+.about-fab{
+  position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;
+  display:flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid rgba(255,247,222,.35);
+  border-radius:999px;background:rgba(255,247,222,.18);color:var(--ink-soft);
+  font:500 13px/1 var(--font-text);cursor:pointer;opacity:.7;backdrop-filter:blur(3px);
+  transition:opacity .2s, background .2s;
+}
+.about-fab svg{width:14px;height:14px;color:var(--ink-soft)}
+.about-fab:hover,.about-fab:focus-visible{opacity:1;background:rgba(255,247,222,.4)}
+
+.about-overlay{
+  position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:transparent;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.about-modal{
+  position:relative;width:100%;max-width:380px;padding:34px 22px 22px;
+  background:rgba(255,247,222,.42);border:2px solid rgba(205,178,122,.7);border-radius:26px;
+  box-shadow:0 12px 28px rgba(20,50,20,.12);backdrop-filter:blur(16px) saturate(1.1);-webkit-backdrop-filter:blur(16px) saturate(1.1);
+}
+.about-modal h2{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 14px;color:var(--ink);font:800 22px/1.2 var(--font-head)}
+.about-modal h2 svg{width:24px;height:24px;color:var(--leaf)}
+.about-close{
+  position:absolute;top:12px;right:12px;width:36px;height:36px;padding:0;border:none;border-radius:50%;
+  background:rgba(251,238,194,.6);color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+.about-close svg{width:18px;height:18px}
+.about-close:hover{background:var(--mint)}
+.about-body{display:flex;flex-direction:column;gap:10px}
+.about-row{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:11px 14px;background:rgba(255,253,243,.38);border:1px solid rgba(251,238,194,.7);border-radius:14px}
+.about-row span{color:var(--ink-soft);font:600 14px/1.3 var(--font-text)}
+.about-row b{color:var(--ink);font:700 15px/1.3 var(--font-text);text-align:right}
+.about-link{color:var(--leaf-dark);font:700 15px/1.3 var(--font-text);text-align:right;word-break:break-all}
+.about-note{margin:4px 2px 0;text-align:center}
+
+/* ---------- About popup: developer card (game theme) ---------- */
+.about-modal{max-height:88vh;overflow:auto;scrollbar-width:none}
+.about-modal::-webkit-scrollbar{display:none}
+.about-eyebrow{margin:0;text-align:center;color:var(--leaf-dark);font:700 12px/1 var(--font-text);letter-spacing:.12em}
+.about-modal h2{margin:6px 0 12px}
+.dev-card{
+  margin-top:14px;padding:20px 16px 18px;text-align:center;
+  background:rgba(255,253,243,.4);border:2px solid rgba(205,178,122,.7);border-radius:22px;
+}
+.dev-photo{width:104px;height:104px;border-radius:50%;object-fit:cover;display:block;margin:0 auto;
+  border:3px solid var(--cream);box-shadow:0 6px 16px rgba(20,50,20,.25)}
+.dev-made{margin:12px 0 0;color:var(--ink-soft);font:600 13px/1.3 var(--font-text)}
+.dev-name{margin:2px 0 0;color:var(--ink);font:800 20px/1.3 var(--font-head)}
+.dev-edu{margin:4px 0 0;color:var(--ink-soft);font:400 13px/1.5 var(--font-text)}
+.dev-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
+.dev-link{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;
+  border:2px solid var(--stitch);background:var(--cream);color:var(--ink);text-decoration:none;font:600 13px/1 var(--font-text)}
+.dev-link svg{width:16px;height:16px;color:var(--leaf-dark)}
+.dev-link:hover{background:var(--mint)}
+.about-quote{margin:14px 4px 0;text-align:center;color:var(--ink-soft);font:italic 500 13px/1.5 var(--font-text)}
+
+.about-actions{display:flex;gap:10px;margin-top:10px}
+.about-action{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 12px;
+  border-radius:999px;border:2px solid var(--stitch);background:var(--cream);color:var(--ink);
+  text-decoration:none;font:700 14px/1 var(--font-text)}
+.about-action svg{width:18px;height:18px;color:var(--leaf-dark)}
+.about-action:hover{background:var(--mint)}
+
+/* ---------- About popup: header polish ---------- */
+.about-eyebrow{display:block;width:fit-content;margin:0 auto;padding:6px 14px;border-radius:999px;
+  background:rgba(79,157,85,.16);color:var(--leaf-dark);font:700 12px/1 var(--font-text);letter-spacing:.08em}
+.about-modal h2{font:800 28px/1.15 var(--font-head);margin:12px 0 4px;text-align:center}
+.about-modal h2 svg{width:26px;height:26px}
+.about-tagline{margin:0;text-align:center;color:var(--ink-soft);font:600 16px/1.4 var(--font-text)}
+.about-meta{display:flex;justify-content:center;margin-top:10px}
+.ver-badge{padding:5px 14px;border-radius:999px;background:rgba(251,238,194,.85);border:1px solid var(--stitch);
+  color:var(--ink);font:700 12px/1 var(--font-text)}
+.about-actions{margin-top:16px;gap:12px}
+.about-action{padding:12px 14px;font:700 15px/1 var(--font-text);box-shadow:0 3px 0 var(--cream-2)}
+.about-action svg{width:20px;height:20px}
+
+/* ---------- About popup: minimal pass ---------- */
+.about-modal{
+  background:rgba(255,247,222,.5);border:1px solid rgba(205,178,122,.65);border-radius:24px;
+  box-shadow:0 10px 26px rgba(20,50,20,.12);padding:30px 20px 20px;
+}
+.about-close{background:transparent;color:var(--ink-soft);width:34px;height:34px}
+.about-close:hover{background:rgba(79,157,85,.12)}
+.about-eyebrow{background:transparent;color:var(--leaf-dark);padding:0;font:700 11px/1 var(--font-text);letter-spacing:.14em;text-transform:none}
+.about-modal h2{font:800 26px/1.15 var(--font-head);margin:8px 0 2px}
+.ver-badge{background:transparent;border:none;padding:0;color:var(--ink-soft);font:600 13px/1 var(--font-text)}
+.about-actions{margin-top:14px;gap:10px}
+.about-action{background:transparent;border:1px solid rgba(29,77,42,.2);box-shadow:none;color:var(--ink);
+  padding:11px 12px;font:600 14px/1 var(--font-text)}
+.about-action svg{width:18px;height:18px;color:var(--ink-soft)}
+.about-action:hover{background:rgba(79,157,85,.1)}
+.dev-card{background:transparent;border:1px solid rgba(29,77,42,.14);border-radius:20px;margin-top:12px;padding:20px 14px 16px}
+.dev-photo{width:92px;height:92px;border:none;box-shadow:none}
+.dev-made{color:var(--ink-soft);font:600 12px/1.3 var(--font-text);letter-spacing:.04em}
+.dev-name{font:800 19px/1.3 var(--font-head)}
+.dev-edu{font:400 13px/1.5 var(--font-text)}
+.dev-links{margin-top:12px;gap:8px}
+.dev-link{background:transparent;border:1px solid rgba(29,77,42,.2);box-shadow:none;color:var(--ink);
+  padding:7px 11px;font:600 12px/1 var(--font-text)}
+.dev-link svg{width:14px;height:14px;color:var(--ink-soft)}
+.dev-link:hover{background:rgba(79,157,85,.1)}
+
+/* ---------- About popup: organized layout (matches home menu style) ---------- */
+.about-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.about-logo{width:58px;height:58px;border-radius:20px;background:var(--cream-2);color:var(--leaf-dark);
+  display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.about-logo svg{width:30px;height:30px}
+.about-head .about-eyebrow{background:transparent;padding:0;color:var(--ink-soft);font:600 12px/1 var(--font-text);letter-spacing:.04em}
+.about-head h2{margin:0;font:800 28px/1.15 var(--font-head);color:var(--ink)}
+.about-head .ver-badge{margin-top:2px}
+.about-section{margin-top:20px}
+.about-label{margin:0 0 8px 4px;color:var(--ink-soft);font:700 12px/1 var(--font-text);letter-spacing:.06em}
+.ab-row{display:flex;align-items:center;gap:14px;padding:10px 12px 10px 10px;margin-bottom:8px;
+  background:rgba(255,253,243,.45);border:1px solid rgba(251,238,194,.85);border-radius:18px;
+  color:var(--ink);text-decoration:none;transition:background .2s}
+.ab-row:hover{background:rgba(169,220,155,.45)}
+.ab-ico{width:42px;height:42px;border-radius:14px;background:var(--cream-2);color:var(--leaf-dark);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ab-ico svg{width:20px;height:20px}
+.ab-txt{flex:1;font:700 15px/1.2 var(--font-text);color:var(--ink)}
+.ab-chev{display:flex;color:var(--ink-soft)}
+.ab-chev svg{width:18px;height:18px}
+.about-section .dev-card{margin-top:0}
+
+/* Reverted header/buttons: pill actions side by side */
+.about-actions{display:flex;gap:10px;margin-top:14px}
+.about-modal > .ver-badge{display:block;text-align:center;margin-top:6px}
+
+/* ---------- About popup: one color for all buttons (theme primary) ---------- */
+.about-action.btn-main,
+.dev-link.btn-main{background:var(--leaf);border-color:var(--leaf);color:#fff;box-shadow:none}
+.about-action.btn-main svg,
+.dev-link.btn-main svg{color:#fff}
+.about-action.btn-main:hover,
+.dev-link.btn-main:hover{background:var(--leaf-dark)}
+
+/* ---------- About popup: game description under header ---------- */
+.about-desc{margin:12px 4px 0;text-align:center;color:var(--ink-soft);font:400 15px/1.8 var(--font-text);letter-spacing:0}
+.about-desc strong{color:var(--ink);font-weight:700}
+
+/* Big game name at the top of the popup */
+.about-modal > h2{margin:6px 0 10px;text-align:center;font:800 34px/1.15 var(--font-head);color:var(--leaf-dark)}
+
+/* ---------- About popup: tighter, aligned spacing ---------- */
+.about-modal{padding:26px 20px 18px}
+.about-modal > h2{margin:0 0 2px;line-height:1.2}
+.about-desc{margin:0;line-height:1.6;font-size:14px}
+.about-actions{margin-top:14px;gap:10px}
+.about-action{padding:11px 12px}
+.dev-card{margin-top:14px;padding:16px 14px 14px}
+.dev-photo{width:88px;height:88px;margin-bottom:0}
+.dev-made{margin:10px 0 0;line-height:1.2}
+.dev-name{margin:2px 0 0;line-height:1.2}
+.dev-edu{margin:4px 0 0;line-height:1.5}
+.dev-links{margin-top:12px;gap:8px}
+
+/* ---------- Popup title: simple, with a short accent underline ---------- */
+.about-modal > h2.about-brand{
+  font:800 32px/1.15 var(--font-head);color:var(--leaf-dark);letter-spacing:.5px;
+  text-shadow:none;margin:4px 0 12px;position:relative;padding-bottom:14px;
+}
+.about-modal > h2.about-brand::after{
+  content:"";position:absolute;left:50%;bottom:0;width:48px;height:4px;transform:translateX(-50%);
+  border-radius:4px;background:var(--pitha);
+}
+.about-label.about-label-center{text-align:center;margin:26px 0 12px;color:var(--ink-soft);font:700 12px/1 var(--font-text);letter-spacing:.06em}
+.about-modal .about-label.links-label{margin:20px 0 8px}
+.about-modal .about-actions{margin-top:0}
+.about-modal .about-line{margin:22px 0 0;text-align:center;color:var(--ink-soft);font:italic 500 14px/1.5 var(--font-text)}
+.about-modal .about-line + .about-label.links-label{margin-top:8px}
+
+/* =========================================================
+   ABOUT POPUP: final polish (one rhythm, one palette)
+   ========================================================= */
+.about-overlay .about-modal{
+  width:100%;max-width:360px;padding:30px 22px 22px;border-radius:28px;
+  background:rgba(255,247,222,.55);border:1px solid rgba(205,178,122,.6);
+  box-shadow:0 14px 32px rgba(20,50,20,.14);
+}
+.about-overlay .about-close{top:14px;right:14px;width:34px;height:34px;background:transparent;color:var(--ink-soft)}
+
+/* Title block */
+.about-overlay .about-modal > h2.about-brand{
+  margin:2px 0 0;padding-bottom:12px;font:800 30px/1.15 var(--font-head);color:var(--leaf-dark);text-align:center;
+}
+.about-overlay .about-modal > h2.about-brand::after{width:44px;height:4px;bottom:0}
+
+/* Description */
+.about-overlay .about-desc{
+  margin:14px auto 0;max-width:300px;font:400 14px/1.65 var(--font-text);color:var(--ink-soft);text-align:center;
+}
+.about-overlay .about-desc strong{color:var(--ink);font-weight:700}
+
+/* Link buttons: equal width, one size */
+.about-overlay .about-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.about-overlay .about-action{
+  height:46px;padding:0 12px;border-radius:999px;font:700 15px/1 var(--font-text);
+  justify-content:center;gap:8px;background:var(--leaf);border:1px solid var(--leaf);color:#fff;box-shadow:none;
+}
+.about-overlay .about-action svg{width:18px;height:18px;color:#fff}
+.about-overlay .about-action:hover{background:var(--leaf-dark);border-color:var(--leaf-dark)}
+
+/* Section divider label with lines on both sides */
+.about-overlay .about-label.about-label-center{
+  display:flex;align-items:center;gap:12px;margin:24px 0 14px;
+  font:700 12px/1 var(--font-text);letter-spacing:.08em;color:var(--ink-soft);text-align:center;
+}
+.about-overlay .about-label.about-label-center::before,
+.about-overlay .about-label.about-label-center::after{content:"";flex:1;height:1px;background:rgba(205,178,122,.7)}
+
+/* Developer card */
+.about-overlay .dev-card{
+  margin-top:0;padding:20px 16px 18px;border-radius:22px;
+  background:rgba(255,253,243,.6);border:1px solid rgba(205,178,122,.5);
+  box-shadow:none;text-align:center;
+}
+.about-overlay .dev-photo{width:96px;height:96px;margin:0 auto;border:3px solid #fff9e6;box-shadow:0 4px 12px rgba(20,50,20,.18)}
+.about-overlay .dev-name{margin:12px 0 0;font:800 20px/1.25 var(--font-head);color:var(--leaf-dark)}
+.about-overlay .dev-edu{margin:6px auto 0;max-width:270px;font:400 13px/1.6 var(--font-text);color:var(--ink-soft)}
+
+/* Social chips: three equal columns */
+.about-overlay .dev-links{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.about-overlay .dev-link{
+  height:40px;padding:0 6px;border-radius:999px;justify-content:center;gap:6px;
+  font:700 13px/1 var(--font-text);background:var(--leaf);border:1px solid var(--leaf);color:#fff;box-shadow:none;white-space:nowrap;
+}
+.about-overlay .dev-link svg{width:16px;height:16px;color:#fff}
+.about-overlay .dev-link:hover{background:var(--leaf-dark);border-color:var(--leaf-dark)}
