@@ -1872,7 +1872,7 @@ body.welcome-revealed .about-fab{
 .rd-sub{font-size:.95rem;color:var(--ink-soft);margin-top:4px}
 .rd-list{background:#fffdf5;border:2px solid var(--cream-2);border-radius:18px;padding:6px 16px;
   display:flex;flex-direction:column;box-shadow:0 3px 0 rgba(120,90,40,.12)}
-.rd-row{display:flex;align-items:center;gap:12px;padding:10px 0;position:relative}
+.rd-row{display:flex;align-items:center;gap:12px;padding:10px 0;position:relative;border-bottom:0}
 .rd-row:not(:last-child)::after{content:"";position:absolute;left:48px;right:0;bottom:0;height:1px;
   background:var(--ink);opacity:.12;pointer-events:none}
 .rd-ico{flex:none;width:36px;height:36px;border-radius:50%;background:var(--mint);color:var(--leaf-dark);

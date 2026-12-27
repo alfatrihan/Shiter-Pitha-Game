@@ -221,6 +221,8 @@ function writeHistory(list){
 // Everyone who played this game: active players, plus those who left (their score stays frozen).
 // Names are compared ignoring extra spaces and letter case.
 const pcNorm = n => String(n||'').trim().replace(/\s+/g,' ').toLowerCase();
+// Look up a player by their id. Ids are not array positions: players who left mid-game are removed from the array.
+const playerById = id => state.players.find(p=>p.id===+id);
 // Ids of players whose name is already used by an earlier player in this game.
 function dupIds(){
   const seen = new Set(), dup = new Set();
@@ -1032,7 +1034,7 @@ function showSugMenu(id, btn){
   closeSugMenu();
   suggestOpenFor = id;
   const taken = new Set(state.players.filter(q=>q.id!==id).map(q=>q.name));
-  const own = state.players[id].name;
+  const own = (playerById(id)||{}).name;
   const free = NAME_SUGGESTIONS.filter(n=>!taken.has(n) && n!==own);
 
   const menu = document.createElement('div');
@@ -1059,7 +1061,7 @@ function showSugMenu(id, btn){
 
   menu.querySelectorAll('.sug-item').forEach(item=>{
     item.onclick = ()=>{
-      state.players[id].name = item.dataset.name;
+      { const pp = playerById(id); if(pp) pp.name = item.dataset.name; }
       closeSugMenu();
       renderSetupNames();
     };
@@ -1109,7 +1111,7 @@ function renderSetupNamesInner(){
   document.querySelectorAll('.nameInput').forEach(inp=>{
     inp.oninput = e=>{
       const id = parseInt(e.target.dataset.id,10);
-      state.players[id].name = e.target.value.trim() || DEFAULT_NAME(id);
+      { const pp = playerById(id); if(pp) pp.name = e.target.value.trim() || DEFAULT_NAME(id); }
       const d = dupIds();
       document.querySelectorAll('.nameInput').forEach(x=>x.classList.toggle('dup', d.has(parseInt(x.dataset.id,10))));
     };
@@ -1274,7 +1276,7 @@ function renderRoundRoles(){
   });
   document.querySelectorAll('.cand').forEach(b=>{
     b.onclick = ()=>{
-      const p = state.players[+b.dataset.id];
+      const p = playerById(b.dataset.id);
       p.role = (p.role===state.pick) ? null : state.pick;
       state.players.forEach(x=>{ if(!PICK_ROLES().includes(x.role)) x.coin = null; });
       state.pick = null;
@@ -1563,7 +1565,7 @@ function renderCharacter(){
   `, 'distribution');
   document.querySelectorAll('.coin-btn').forEach(b=>{
     b.onclick = ()=>{
-      const p = state.players[+b.dataset.id];
+      const p = playerById(b.dataset.id);
       const r = b.dataset.role;
       const wasSame = p.role===r;
       const wasAuto = p.autoRole;
