@@ -421,6 +421,24 @@ function wireGameMenu(){
   }
 }
 
+/* ৩-ডট মেনু: বাইরে যেকোনো জায়গায় চাপ দিলে (বা Esc) বন্ধ হবে।
+   ওই চাপটা শুধু মেনু বন্ধ করে, নিচের কোনো বাটন চালু করে না। */
+let eatMenuClick = false;
+const closeGameMenu = ()=>{ menuOpen = false; wireGameMenu(); };
+document.addEventListener('pointerdown', e=>{
+  eatMenuClick = false;
+  if(!menuOpen || e.target.closest('.game-menu, .game-menu-btn')) return;
+  closeGameMenu();
+  eatMenuClick = true;
+}, true);
+document.addEventListener('pointercancel', ()=>{ eatMenuClick = false; }, true);
+document.addEventListener('click', e=>{
+  if(!eatMenuClick) return;
+  eatMenuClick = false;
+  e.preventDefault(); e.stopPropagation();
+}, true);
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && menuOpen) closeGameMenu(); });
+
 /* ---------- Menu ---------- */
 // Welcome reveal: hidden while the camera orbit runs, then title and menu appear in order.
 let welcomeRevealed = false;
@@ -435,7 +453,7 @@ document.addEventListener('camera-intro-done', revealWelcome);
 function renderWelcome(){
   const waiting = !welcomeRevealed;
   app.innerHTML = `
-    <div class="welcome welcome-intro ${waiting?'await-camera':'revealed'}" style="width:100%;max-width:440px">
+    <div class="welcome welcome-intro ${waiting?'await-camera':'settled'}" style="width:100%;max-width:440px">
       <div class="logo intro-title">
         <span class="l1">শীতের</span>
         <span class="l2">পিঠা ${icon('pitha')}</span>
@@ -481,7 +499,7 @@ function mountAboutButton(){
   const b = document.createElement('button');
   b.type = 'button';
   b.id = 'aboutFab';
-  b.className = 'about-fab';
+  b.className = welcomeRevealed ? 'about-fab settled' : 'about-fab';
   b.innerHTML = `${icon('info')} গেমের তথ্য`;
   b.onclick = openAbout;
   document.body.appendChild(b);
@@ -1026,7 +1044,17 @@ function showSugMenu(id, btn){
   sugMenuEl = menu;
 
   const r = btn.getBoundingClientRect();
-  menu.style.top = (r.bottom + 8) + 'px';
+  // নিচে পুরো লিস্ট না ধরলে, যেদিকে জায়গা বেশি সেদিকে খুলবে; উচ্চতা সেই জায়গার মধ্যেই থাকবে
+  const vv = window.visualViewport;
+  const viewTop = vv ? vv.offsetTop : 0;
+  const viewBottom = viewTop + (vv ? vv.height : window.innerHeight);
+  const below = viewBottom - r.bottom - 8 - 12;
+  const above = r.top - viewTop - 8 - 12;
+  const want = Math.min(300, menu.scrollHeight + 4);
+  const openUp = below < want && above > below;
+  menu.style.maxHeight = Math.max(0, Math.min(300, openUp ? above : below)) + 'px';
+  if(openUp) menu.style.bottom = (window.innerHeight - r.top + 8) + 'px';
+  else menu.style.top = (r.bottom + 8) + 'px';
   menu.style.right = Math.max(12, window.innerWidth - r.right) + 'px';
 
   menu.querySelectorAll('.sug-item').forEach(item=>{
@@ -2832,9 +2860,34 @@ function startImported(){
   document.addEventListener(ev, e => e.preventDefault(), {passive:false}));
 let lastTouchEnd = 0;
 document.addEventListener('touchend', e => {
+  // buttons and controls must count every fast tap; CSS touch-action already stops zoom on them
+  if(e.target.closest('button, a, input, select, textarea, label, [role="button"]')) return;
   const now = Date.now();
   if(now - lastTouchEnd <= 300) e.preventDefault();   // second tap of a double-tap
   lastTouchEnd = now;
+}, {passive:false});
+/* + / − steppers: count every quick tap ourselves. preventDefault() stops double-tap zoom,
+   and click() runs the button's normal handler once per tap. */
+const STEP_BTN = '.count-btn, .rstep button';
+const stepTouches = new Map();
+document.addEventListener('touchstart', e => {
+  for(const t of e.changedTouches){
+    const btn = t.target.closest(STEP_BTN);
+    if(btn) stepTouches.set(t.identifier, { btn, x:t.clientX, y:t.clientY });
+  }
+}, {passive:true});
+document.addEventListener('touchcancel', e => {
+  for(const t of e.changedTouches) stepTouches.delete(t.identifier);
+}, {passive:true});
+document.addEventListener('touchend', e => {
+  for(const t of e.changedTouches){
+    const s = stepTouches.get(t.identifier);
+    stepTouches.delete(t.identifier);
+    if(!s || !e.cancelable) continue;
+    if(Math.hypot(t.clientX - s.x, t.clientY - s.y) > 12) continue;   // a swipe, not a tap
+    e.preventDefault();
+    if(!s.btn.disabled && s.btn.isConnected) s.btn.click();
+  }
 }, {passive:false});
 document.addEventListener('wheel', e => { if(e.ctrlKey) e.preventDefault(); }, {passive:false});
 document.addEventListener('keydown', e => {

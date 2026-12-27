@@ -526,7 +526,7 @@ body.no-anim .intro-on .coin-row,body.no-anim .intro-on .coin-btns{animation:non
   position:absolute; top:70px; right:22px; z-index:7; width:232px;
   display:flex; flex-direction:column; gap:2px; padding:8px;
   background:#fffdf3; border:1.5px solid rgba(139,111,58,.26); border-radius:20px;
-  box-shadow:0 10px 0 rgba(139,111,58,.14), 0 16px 30px rgba(29,77,42,.22);
+  box-shadow:none;
   animation:gmIn .22s cubic-bezier(.2,.75,.25,1) both; transform-origin:top right;
 }
 @keyframes gmIn{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
@@ -1716,19 +1716,19 @@ button.tr-status{ cursor:pointer; }
 /* ---------- About: fixed bottom button + popup ---------- */
 .about-fab{
   position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;
-  display:flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid rgba(29,77,42,.38);
-  border-radius:999px;background:rgba(255,247,222,.28);color:var(--ink);
+  display:flex;align-items:center;gap:6px;padding:8px 16px;border:1px solid rgba(29,77,42,.22);
+  border-radius:999px;background:rgba(255,247,222,.55);color:var(--ink);
   font:600 13px/1 var(--font-text);cursor:pointer;backdrop-filter:blur(3px);
-  opacity:0;pointer-events:none;transition:opacity .2s, background .2s;
+  opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s, background .2s;
 }
-.about-fab svg{width:14px;height:14px;color:var(--leaf-dark)}
-.about-fab:hover,.about-fab:focus-visible{background:rgba(255,247,222,.5)}
-/* appears together with the welcome menu (menu fades in at .9s) */
+.about-fab svg{width:15px;height:15px;color:var(--leaf-dark)}
+.about-fab:hover,.about-fab:focus-visible{background:rgba(255,247,222,.75)}
+/* appears only after the title and welcome menu have fully revealed (menu ends at 1.8s) */
 body.welcome-revealed .about-fab{
   pointer-events:auto;
-  animation:aboutFabIn .9s cubic-bezier(.2,.75,.25,1) .9s both;
+  animation:aboutFabIn .9s cubic-bezier(.2,.75,.25,1) 1.9s both;
 }
-@keyframes aboutFabIn{from{opacity:0}to{opacity:.8}}
+@keyframes aboutFabIn{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
 
 .about-overlay{
   position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
@@ -1952,3 +1952,11 @@ body.welcome-revealed .about-fab{
 .tr-wrap .tr-kv:last-child{border-bottom:0}
 .tr-wrap .tr-row{border-bottom:1px solid rgba(139,111,58,.14)}
 .tr-wrap .tr-row:last-child{border-bottom:0}
+
+/* fast taps: no zoom, no delay, no text selection */
+button,a,[role="button"]{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+
+/* হোমে ফিরে এলে সবকিছু সঙ্গে সঙ্গে থাকবে; ধীরে রিভিল শুধু সাইট প্রথম খোলার সময় */
+.welcome-intro.settled .intro-title,
+.welcome-intro.settled .intro-options{opacity:1!important;transform:none!important;filter:none!important;animation:none!important}
+body .about-fab.settled{opacity:1;visibility:visible;animation:none!important;transition:none}
