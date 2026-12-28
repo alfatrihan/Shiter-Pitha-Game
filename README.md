@@ -1,53 +1,131 @@
-# 🥮 শীতের পিঠা
+# Shiter Pitha (শীতের পিঠা)
 
-পরিবারের সবাই মিলে খেলার একটা গোয়েন্দা-ঘরানার মজার গেম। `index.html` ফাইলটা যেকোনো ব্রাউজারে খুললেই গেমটা চলবে — ইন্টারনেট লাগবে না।
+Shiter Pitha is a family party game of detection and deduction, played in Bengali. Each player secretly receives a role: Grandma (the judge), Police (the investigator), an optional Quack Doctor, and then either a real grandchild or a kidnapper disguised as one. Over several rounds, Grandma decides who receives pitha (safe) and who receives poison, the Police gather clues, and the game keeps score automatically.
 
-## চরিত্রগুলো
+The game runs in the browser. It needs no installation and no account, and it works without an internet connection. Links in the About popup and the shared scoreboard image require a connection.
 
-- **👵 দাদি** — ১ জন। ক্রিম-মেরুন শাড়ি ও ঘোমটাসহ 3D চরিত্র; গেমের বিচারক।
-- **👮 পুলিশ** — ১ জন। কে আসল নাতি-নাতনি আর কে ছেলেধরা, সেটা চুপিচুপি খুঁজে বের করে দাদিকে জানায়।
-- **🩺 হাতুড়ে ডাক্তার** — ১ জন। দাদির পছন্দের পর, বিষ পাওয়া একজনকে ওষুধ দিতে পারে (অথবা কাউকেই না)।
-- **🧒 নাতি-নাতনি** — আসল, নিরীহ চরিত্র।
-- **🫣 ছেলেধরা** — নাতি-নাতনির ছদ্মবেশে লুকিয়ে থাকা চরিত্র।
+Version: 1.0
 
-## খেলার নিয়ম
+## Features
 
-1. **টস (কাগজে)** — এটা অ্যাপের বাইরে, খাতায় লিখে ভাঁজ করা কাগজ দিয়ে হবে। প্রত্যেকে একটা কাগজ তুলে নিজের আসল চরিত্র জেনে নেবে। কেউ প্রকাশ করবে না কে কী পেয়েছে।
-2. **অ্যাপে সেটআপ** — ৩ ধাপে:
-   - ধাপ ১: কতজন খেলবেন (কমপক্ষে ৪ জন)।
-   - ধাপ ২: দাদি ও পুলিশ সবসময় ১ জন করে। হাতুড়ে ডাক্তার ঐচ্ছিক (রাখলে ১ জন)। কতজন ছেলেধরা, সেটা বেছে নিন; নাতি-নাতনির সংখ্যা অ্যাপ নিজে বাদ দিয়ে হিসাব করে।
-   - ধাপ ৩: সবার নাম দিন। নাম না দিলে "খেলোয়াড় ১", "খেলোয়াড় ২"… থাকবে। "সেভ করুন" চাপলে সেটআপ প্রস্তুত হয়, তারপর "রাউন্ড ১ শুরু করুন"।
-3. **প্রতি রাউন্ডে:**
-   - **আসল চরিত্র (৩ ধাপ):** দাদি, পুলিশ ও (চালু থাকলে) হাতুড়ে ডাক্তারকে প্রত্যেকের নাম থেকে বেছে নিন। বেছে নেওয়া নাম পরের বার তালিকায় আসবে না। সবগুলো বাছা হলে "নেক্সট"।
-   - **নাতি-নাতনি ও ছেলেধরা:** বাকি প্রত্যেককে নাতি-নাতনি বা ছেলেধরা বেছে নিন। সংখ্যা সেটআপ অনুযায়ী ঠিক থাকবে।
-   - ছেলেধরারা সবাই নাতি-নাতনির মতো অভিনয় করবে, লুকিয়ে থাকবে।
-   - পুলিশ সবার সাথে কথা বলে/পর্যবেক্ষণ করে বুঝে নেবে কে আসলে কী, তারপর চুপিচুপি দাদিকে বলবে। (**মজার টুইস্ট:** পুলিশ চাইলে কোনো ছেলেধরার সাথে আপোস করে দাদিকে মিথ্যা কথাও বলতে পারে!)
-   - **দাদির বণ্টন:** প্রত্যেক নাতি-নাতনি ও ছেলেধরার পাশে পিঠা বা বিষ বেছে নিন। পিঠার সংখ্যা নাতি-নাতনির সংখ্যার সমান, আর বিষের সংখ্যা ছেলেধরার সংখ্যার সমান। এর বেশি দেওয়া যায় না।
-   - অ্যাপ নিজে থেকেই ফলাফল আর পয়েন্ট হিসাব করে দেখাবে।
+- 4 or more players, with names entered on the device
+- Role selection inside the app (the secret draw is done on paper before the game)
+- Optional Quack Doctor who can treat one poisoned player per round
+- Automatic scoring with a per-round breakdown for every player
+- Players can join or leave the game between rounds
+- Running total scoreboard across rounds, with a downloadable scoreboard image that includes a QR code
+- Save and resume: up to 30 named save slots, plus automatic saving of the current game
+- Game history of up to 50 finished games
+- Transfer a game to another phone by scanning a QR code
+- Narrated rules in Bengali, with a separate track for the story and the rules
+- Adjustable investigation timer
+- Responsive layout for phones (portrait) and desktop screens
+- Keyboard support: arrow keys and Enter on the main menu, Escape to close popups
 
-## পয়েন্ট হিসাব (প্রতি রাউন্ডে)
+## How to Play
 
-- যে আসল **নাতি-নাতনি** দাদির **পিঠা** পেল — নিরাপদ, পয়েন্ট **+২০০**।
-- যে **ছেলেধরা** পিঠা পেয়ে পালিয়ে গেল (ধরা পড়ল না) — তার পয়েন্ট **+৩০০**।
-- যে **ছেলেধরা** বিষ পেল (ধরা পড়ল) — তার পয়েন্ট **−১০০**।
-- যে আসল **নাতি-নাতনি** বিষ পেল — তার পয়েন্ট **০**, ওই রাউন্ডে কোনো পয়েন্ট নেই।
-- **হাতুড়ে ডাক্তার** ওষুধ দিলে: আসল নাতি-নাতনিকে ওষুধ দিলে **+১০০**। ছেলেধরাকে ওষুধ দিলে ছেলেধরা **+১০০** পায়, আর ডাক্তার **−১০০** পায়। কাউকে না দিলে ০।
-- দাদি যতবার আসল নাতি-নাতনিকে বিষ দিয়েছেন — প্রতিটা ভুলের জন্য **দাদির পয়েন্ট -৫০**।
-- দাদি বা ছেলেধরা পুলিশকে ঘুষ দিলে, ঘুষের পরিমাণ তাদের পয়েন্ট থেকে কাটা হয় এবং পুলিশের পয়েন্টে যোগ হয়।
-- দাদি সঠিকভাবে বিষ দিয়েছেন (ছেলেধরাকে বিষ) — প্রতিটার জন্য **দাদির পয়েন্ট +১০০**।
-- প্রতি রাউন্ডের ভূমিকা-পয়েন্ট: **দাদি +৪০০**, **পুলিশ +২০০**, **হাতুড়ে ডাক্তার +১০০**। এগুলো যে ভূমিকা পায় তার রাউন্ডে যোগ হয়।
-- **দাদির হিসাব খাতায়** দাদি যতজন ছেলেধরা পুলিশের কাছে ধরিয়ে দিয়েছেন (০ থেকে ছেলেধরার সংখ্যা পর্যন্ত) — প্রতিটার জন্য **পুলিশের পয়েন্ট +৫০**। ০ হলে **পুলিশের পয়েন্ট −৫০**।
-- **পুলিশের হিসাব খাতা:** নাতি-নাতনির কার্ড দেখলে নাতি-নাতনি **+৫০**, পুলিশ **-৫০**। দাদি বা ছেলেধরা পুলিশকে যে টাকা দেয়, তা তাদের থেকে কাটা হয় আর পুলিশের যোগ হয়।
+### Setup
 
-সব পয়েন্ট জমা হয়ে সবমোট স্কোরবোর্ডে দেখা যায়, আর "পরবর্তী রাউন্ড" চাপলে নতুন টসের জন্য রেডি হয়ে যায় — নাম আর মোট স্কোর থেকে যায়, শুধু চরিত্র আর পিঠা/বিষ নতুন করে বসাতে হবে।
+1. Before opening the app, write the role names on paper slips, fold them and let each player draw one in secret.
+2. Open the game and choose New Game.
+3. Set the number of players. The minimum is 4.
+4. Set the number of kidnappers. Grandma and Police are always one player each. The Quack Doctor is optional and requires at least 5 players in total. The number of grandchildren is calculated automatically as: total players minus Grandma, Police, the Doctor (if present), and the kidnappers.
+5. Enter player names. Empty names are replaced with "Player 1", "Player 2" and so on.
+6. Choose Setup Ready, then Start Round 1.
 
-## এখনো যা বাকি
+### Each round
 
-- পুলিশের সংখ্যা আপাতত ১-এ ফিক্সড রাখা হয়েছে, পরে ২ করার অপশনও যোগ করা যাবে।
+1. **Role selection.** Choose the players who hold the Grandma, Police and Doctor roles. Players already chosen are removed from the list for the next selection.
+2. **Remaining roles.** Assign every other player as either a real grandchild or a kidnapper. The counts must match the setup.
+3. **Grandma's choice.** For each player, Grandma selects pitha or poison, without revealing the choice to the others. The number of pitha equals the number of grandchildren, and the number of poison equals the number of kidnappers.
+4. **Doctor treatment.** If the Doctor is in the game, the Doctor may give medicine to one poisoned player, or to no one.
+5. **Character reveal.** The true roles are shown to the group.
+6. **Results.** The game calculates points and shows the breakdown for each player. Choose Next Round to continue. Names and totals carry over. Roles, pitha and poison are reset.
 
+During a round, the Police can use two tools: an investigation timer, and a police ledger for recording card checks, bribes and handovers.
 
-## Character replacement install note
+### Changing players during a game
 
-এই build-এ scene3d.js-এর নতুন character scene-টাই ব্যবহার করতে হবে। পুরোনো build-এর ফাইলের ওপর শুধু কয়েকটি ফাইল কপি করবেন না। পুরোনো game folder সরিয়ে এই ZIP-এর `nanir-pitha-game` folder সম্পূর্ণ extract করুন, তারপর `index.html` খুলুন। `scene3d.js`-এ cache-busting version query যোগ করা হয়েছে যাতে browser পুরোনো scene script ধরে না রাখে।
+From the results screen, a player can leave or a new player can join. A player who leaves keeps their score and is shown in the scoreboard. The game requires at least 4 players to remain.
 
-দাদি ও দুই শিশুর character এই project-এ Three.js procedural 3D geometry দিয়ে তৈরি; কোনো PNG/JPG sprite নয়। এটি sculpted photorealistic GLB asset নয়।
+### Menu options during a round
+
+The menu at the top right of each round screen offers:
+
+- **Change settings:** change the investigation timer. The new time applies from the next investigation.
+- **Transfer to phone:** send the current game to another phone by QR code.
+- **Exit:** save the game under a name, or leave without saving.
+
+## Scoring
+
+| Event | Points |
+|---|---|
+| Real grandchild receives pitha | +200 |
+| Kidnapper receives pitha and escapes | +300 |
+| Kidnapper receives poison and is caught | -100 |
+| Real grandchild receives poison | 0 |
+| Grandma correctly poisons a kidnapper (per kidnapper) | +100 |
+| Grandma poisons a real grandchild (per mistake) | -50 |
+| Role base points per round: Grandma / Police / Doctor | +400 / +200 / +100 |
+| Doctor treats a real grandchild | Doctor +100 |
+| Doctor treats a kidnapper | Kidnapper +100, Doctor -100 |
+| Police check a grandchild's card | Grandchild +50, Police -50 |
+| Grandma or a kidnapper pays a bribe to the Police | Payer loses the amount, Police gains it |
+| Grandma hands over kidnappers on the ledger (per kidnapper) | Police +50 |
+| Grandma hands over no kidnapper (when kidnappers exist) | Police -50 |
+
+Points are calculated for each round and added to the running total.
+
+## Scoreboard and History
+
+- At the end of a game, the scoreboard shows every player's total score, including players who left.
+- The scoreboard can be downloaded as an image. The image includes a QR code that links to the game.
+- Finished games are stored in the history, which is available from the saved games screen.
+
+## Saved Games
+
+- **Save and resume:** choose Exit, then save with a name. Up to 30 saves are kept. Open a save from the saved games screen.
+- **Automatic save:** the current game is saved automatically and appears as an unfinished game.
+- **Import from another phone:** on the other phone, open the transfer screen and display its QR code. On this phone, open the import tab and scan it.
+- **Reset:** the reset button on the saved games screen deletes all saves, the running game and the history. This cannot be undone.
+
+## Running the Game
+
+No build step is required.
+
+- Desktop: open `index.html` in a modern browser (Chrome, Edge, Firefox or Safari).
+- Phone: open the hosted version at https://shiter-pitha.vercel.app/, or open `index.html` from the extracted folder.
+- Android app: see [APK_BUILD.md](APK_BUILD.md) for packaging the game as an Android APK with Capacitor.
+
+## Project Structure
+
+```
+shiter-pitha/
+  index.html        Entry point. Loads all scripts and styles.
+  style.css         All styles and animations.
+  script.js         Game logic, screens, scoring, saving and transfer.
+  scene3d.js        Animated 3D village background (Three.js).
+  vendor/           Bundled libraries: Three.js and a QR code generator.
+  fonts/            Baloo Da 2 font files (Bengali and Latin subsets).
+  media/            Icons, logo and narrated rules audio.
+  README.md         This file.
+  DEVELOPER.md      Developer guide (Bengali).
+  APK_BUILD.md      Instructions for building the Android APK.
+```
+
+## Browser and Device Support
+
+- Modern Chrome, Edge, Firefox and Safari on desktop and mobile
+- Android WebView (for the APK build)
+- The 3D background uses WebGL. On devices with limited memory or processing power, a lighter rendering mode is used automatically.
+
+## Credits
+
+Developed by Alfat Rihan.
+
+- Website: https://shiter-pitha.vercel.app/
+- GitHub: https://github.com/alfatrihan
+- Facebook: https://www.facebook.com/thealfatrihan
+- Instagram: https://www.instagram.com/alfatrihan
+
+Fonts: Baloo Da 2 (SIL Open Font License). Three.js (MIT License).
