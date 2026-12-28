@@ -29,7 +29,7 @@ Version: 1.0
 1. Before opening the app, write the role names on paper slips, fold them and let each player draw one in secret.
 2. Open the game and choose New Game.
 3. Set the number of players. The minimum is 4.
-4. Set the number of kidnappers. Grandma and Police are always one player each. The Quack Doctor is optional and requires at least 5 players in total. The number of grandchildren is calculated automatically as: total players minus Grandma, Police, the Doctor (if present), and the kidnappers.
+4. Review the number of kidnappers. By default about 3 of every 10 non-fixed players are kidnappers (for example, 3 kidnappers with 7 grandchildren). The number changes automatically as you add players, until you set it by hand. Grandma and Police are always one player each. The Quack Doctor is optional and requires at least 5 players in total. The number of grandchildren is calculated automatically as: total players minus Grandma, Police, the Doctor (if present), and the kidnappers.
 5. Enter player names. Empty names are replaced with "Player 1", "Player 2" and so on.
 6. Choose Setup Ready, then Start Round 1.
 
@@ -52,7 +52,7 @@ From the results screen, a player can leave or a new player can join. A player w
 
 The menu at the top right of each round screen offers:
 
-- **Change settings:** change the investigation timer. The new time applies from the next investigation.
+- **Setup change:** change the investigation timer, and the split between kidnappers and grandchildren. The total number of players stays the same: adding a kidnapper removes a grandchild, and the reverse. Each group keeps at least one player. The investigation time applies from the next investigation. A new kidnapper count applies from the next round, because the roles of the current round are already set. If no roles have been chosen yet in the round, it applies immediately.
 - **Transfer to phone:** send the current game to another phone by QR code.
 - **Exit:** save the game under a name, or leave without saving.
 
@@ -95,7 +95,6 @@ No build step is required.
 
 - Desktop: open `index.html` in a modern browser (Chrome, Edge, Firefox or Safari).
 - Phone: open the hosted version at https://shiter-pitha.vercel.app/, or open `index.html` from the extracted folder.
-- Android app: see [APK_BUILD.md](APK_BUILD.md) for packaging the game as an Android APK with Capacitor.
 
 ## Project Structure
 
@@ -110,13 +109,11 @@ shiter-pitha/
   media/            Icons, logo and narrated rules audio.
   README.md         This file.
   DEVELOPER.md      Developer guide (Bengali).
-  APK_BUILD.md      Instructions for building the Android APK.
 ```
 
 ## Browser and Device Support
 
 - Modern Chrome, Edge, Firefox and Safari on desktop and mobile
-- Android WebView (for the APK build)
 - The 3D background uses WebGL. On devices with limited memory or processing power, a lighter rendering mode is used automatically.
 
 ## Credits
