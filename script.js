@@ -1290,7 +1290,14 @@ function renderRoundRoles(){
   document.querySelectorAll('.cand').forEach(b=>{
     b.onclick = ()=>{
       const p = playerById(b.dataset.id);
-      p.role = (p.role===state.pick) ? null : state.pick;
+      const r = state.pick;
+      if(p.role===r){
+        p.role = null;
+      } else {
+        // Each special character has only one holder: remove it from anyone else first.
+        state.players.forEach(x=>{ if(x.role===r) x.role = null; });
+        p.role = r;
+      }
       state.players.forEach(x=>{ if(!PICK_ROLES().includes(x.role)) x.coin = null; });
       state.pick = null;
       rerender(renderRoundRoles);
@@ -1796,11 +1803,11 @@ function computeResults(){
     } else if(treated.role==='kidnapper'){
       // Medicine on a kidnapper: kidnapper +100, doctor -100.
       addPt(treated,'ডাক্তারের ওষুধ খেয়েছে',100,`ডাক্তার: ${doctor.name}`);
-      addPt(doctor,'ছেলেধরাকে ওষুধ দিয়েছেন',-100,treated.name);
+      addPt(doctor,'ছেলেধরাকে ওষুধ দিয়েছেন',-50,treated.name);
       doctor.verdict = {ic:'siren', t:'ছেলেধরাকে ওষুধ দিয়েছেন', tone:'bad'};
     } else {
       addPt(doctor,'নাতি-নাতনিকে ওষুধ দিয়েছেন',100,treated.name);
-      addPt(treated,'ডাক্তারের ওষুধ পেয়েছে',0,`ডাক্তার: ${doctor.name}`);
+      addPt(treated,'ডাক্তারের ওষুধ পেয়েছে',100,`ডাক্তার: ${doctor.name}`);
       doctor.verdict = {ic:'medicine', t:'নাতি-নাতনিকে ওষুধ দিয়েছেন', tone:'good'};
     }
   }
@@ -1850,14 +1857,14 @@ function computeResults(){
 }
 
 function renderResults(){
-  // Round results: name, role, and the running total so far (3 columns only).
+  // Round results: name, role, and this round's points only (3 columns). Running total shows at game end.
   const rows = state.players.map(p=>`
     <tr class="res-row" data-pid="${p.id}" tabindex="0">
-      <td>${esc(p.name)}</td><td>${roleHTML(p.role)}</td><td>${bn(p.total||0)}</td>
+      <td>${esc(p.name)}</td><td>${roleHTML(p.role)}</td><td>${bn(p.roundScore||0)}</td>
     </tr>`).join('');
   app.innerHTML = `<section class="panel game-panel" data-back="policeLedger">
     <h2>রাউন্ড ${bn(state.round)} ফলাফল</h2>
-    <table><tr><th>নাম</th><th>চরিত্র</th><th>পয়েন্ট</th></tr>${rows}</table>
+    <table><tr><th>নাম</th><th>চরিত্র</th><th>এই রাউন্ডের পয়েন্ট</th></tr>${rows}</table>
     <div class="exit-actions">
       <button class="btn ghost" id="endGame">${icon('trophy')} খেলা শেষ করুন</button>
       <button class="btn" id="b7">${icon('play')} পরবর্তী রাউন্ড</button>
@@ -2291,7 +2298,8 @@ function openPlayerChange(mode){
 
 /* leave: 1) who  2) which kind is reduced  3) confirm */
 function pcLeaveStep1(){
-  const eligible = state.players.filter(p=>!['nani','police'].includes(p.role));
+  // Everyone can leave, including দাদি and পুলিশ. Roles are picked again at the start of each round.
+  const eligible = state.players;
   if(state.total - 1 < MIN_PLAYERS){
     pcShell('কেউ বের হবে', `<p class="pc-note">খেলায় কমপক্ষে ${bn(MIN_PLAYERS)} জন থাকতে হবে, তাই আর কেউ বের হতে পারবে না।</p>`);
     return;

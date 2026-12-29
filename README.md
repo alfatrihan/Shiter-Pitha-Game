@@ -67,8 +67,8 @@ The menu at the top right of each round screen offers:
 | Grandma correctly poisons a kidnapper (per kidnapper) | +100 |
 | Grandma poisons a real grandchild (per mistake) | -50 |
 | Role base points per round: Grandma / Police / Doctor | +400 / +200 / +100 |
-| Doctor treats a real grandchild | Doctor +100 |
-| Doctor treats a kidnapper | Kidnapper +100, Doctor -100 |
+| Doctor treats a real grandchild | Doctor +100, Grandchild +100 |
+| Doctor treats a kidnapper | Kidnapper +100, Doctor -50 |
 | Police check a grandchild's card | Grandchild +50, Police -50 |
 | Grandma or a kidnapper pays a bribe to the Police | Payer loses the amount, Police gains it |
 | Grandma hands over kidnappers on the ledger (per kidnapper) | Police +50 |
