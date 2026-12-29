@@ -104,14 +104,14 @@ const MENU = [
   {key:'help',   label:'খেলার নিয়ম',   ic:'help'}
 ];
 
-function freshState(){ return { screen:'welcome', total:4, kCount:0, kManual:false, kPending:null, hasDoctor:false, invMin:1, players:[], retired:[], round:1 }; }
+function freshState(){ return { screen:'welcome', total:4, kCount:0, kManual:false, kPending:null, hasDoctor:false, invMin:1, discMin:1, players:[], retired:[], round:1 }; }
 let state = freshState();
 let menuIdx = 0;
 const app = document.getElementById('app');
 
 function panel(html, extra=''){ return `<section class="panel ${extra}">${html}</section>`; }
 
-const ROUND_SCREENS = ['shuffle','roundRoles','investigation','doctorTreat','character','policeLedger','distribution','results'];
+const ROUND_SCREENS = ['shuffle','roundRoles','investigation','discussion','doctorTreat','character','policeLedger','distribution','results'];
 // Setup screens before round 1: the menu only offers a direct exit here (nothing is saved).
 const SETUP_SCREENS = ['setupCount','setupRoles','setupNames','setupReady'];
 function updateRoundTag(){
@@ -135,7 +135,7 @@ function render(){
     saveName:renderSaveName, exitConfirm:renderExitConfirm,
     setupCount:renderSetupCount, setupRoles:renderSetupRoles, setupNames:renderSetupNames, setupReady:renderSetupReady,
     doctorTreat:renderDoctorTreat, character:renderCharacter, policeLedger:renderPoliceLedger,
-    shuffle:renderShuffle, roundRoles:renderRoundRoles, investigation:renderInvestigation, distribution:renderDistribution, results:renderResults, scoreboard:renderScoreboard, transfer:renderTransfer
+    shuffle:renderShuffle, roundRoles:renderRoundRoles, investigation:renderInvestigation, discussion:renderDiscussion, distribution:renderDistribution, results:renderResults, scoreboard:renderScoreboard, transfer:renderTransfer
   };
   removeBackFab();
   if(state.screen !== 'welcome') unmountAboutButton();
@@ -168,7 +168,7 @@ function writeSaves(list){
 function saveNow(name){
   const now = new Date();
   const snap = {};
-  ['total','kCount','hasDoctor','players','retired','round','introRound','doneSnap'].forEach(k=>{ snap[k] = state[k]; });
+  ['total','kCount','hasDoctor','players','retired','round','introRound','invMin','discMin','doneSnap'].forEach(k=>{ snap[k] = state[k]; });
   snap.screen = state.returnTo || 'roundRoles';
   const entry = { id: Date.now(), name: (name||'').trim() || autoName(now), savedAt: now.getTime(), round: state.round, state: snap };
   writeSaves([entry, ...readSaves()]);
@@ -193,13 +193,13 @@ function resumeCurrent(){ state.screen = state.returnTo || 'roundRoles'; render(
 const AUTO_KEY = 'shiterPithaAuto';
 const HIST_KEY = 'shiterPithaHistory';
 const HIST_LIMIT = 50;
-const GAME_SCREENS = ['shuffle','roundRoles','investigation','doctorTreat','character','policeLedger','distribution','results'];
+const GAME_SCREENS = ['shuffle','roundRoles','investigation','discussion','doctorTreat','character','policeLedger','distribution','results'];
 let savesTab = 'saved';
 let importDraft = null;   // a code the user pasted on the import tab, after it was read
 
 function snapshotState(screen){
   const snap = { screen };
-  ['total','kCount','hasDoctor','players','retired','round','introRound','invMin','doneSnap'].forEach(k=>{ snap[k] = state[k]; });
+  ['total','kCount','hasDoctor','players','retired','round','introRound','invMin','discMin','doneSnap'].forEach(k=>{ snap[k] = state[k]; });
   return snap;
 }
 function autoSave(){
@@ -237,8 +237,8 @@ function dupIds(){
 }
 function boardList(){
   return [
-    ...state.players.map(p=>({name:p.name, total:p.total||0, joined:!!p.joined})),
-    ...(state.retired||[]).map(r=>({name:r.name, total:r.total||0, left:true, joined:!!r.joined}))
+    ...state.players.map(p=>({name:p.name, total:p.total||0, joined:!!p.joined, rounds:p.rounds||[]})),
+    ...(state.retired||[]).map(r=>({name:r.name, total:r.total||0, left:true, joined:!!r.joined, rounds:r.rounds||[]}))
   ];
 }
 
@@ -787,6 +787,7 @@ function clampRoles(){
   if(autoKid || !state.kCount) state.kCount = Math.max(1, Math.round(pool * KID_RATIO));
   state.kCount = Math.min(Math.max(1, state.kCount), Math.max(1, kidnapperMax()));
   state.invMin = Math.min(INV_MAX, Math.max(INV_MIN, state.invMin || INV_MIN));
+  state.discMin = Math.min(DISC_MAX, Math.max(DISC_MIN, state.discMin || DISC_MIN));
 }
 // Applies a kidnapper count chosen mid-round; it takes effect when the next round starts.
 function applyPendingKids(){
@@ -795,6 +796,7 @@ function applyPendingKids(){
   clampRoles();
 }
 const INV_MIN = 1, INV_MAX = Infinity;   // তদন্তের সময় (মিনিট), কোনো উপরের সীমা নেই
+const DISC_MIN = 1, DISC_MAX = Infinity; // দাদির সাথে আলাপের সময় (মিনিট)
 
 function ensurePlayers(){
   if(state.players.length !== state.total){
@@ -977,6 +979,14 @@ function renderSetupRoles(){
             <button type="button" id="invPlus" ${state.invMin>=INV_MAX?'disabled':''} aria-label="বাড়ান">${icon('plus')}</button>
           </div>
         </div>
+        <div class="rsubrow">
+          <span class="rsubname">${icon('nani')} দাদির সাথে আলাপ</span>
+          <div class="rstep">
+            <button type="button" id="discMinus" ${state.discMin<=DISC_MIN?'disabled':''} aria-label="কমান">${icon('minus')}</button>
+            <span class="rval">${bn(state.discMin)} মিনিট</span>
+            <button type="button" id="discPlus" ${state.discMin>=DISC_MAX?'disabled':''} aria-label="বাড়ান">${icon('plus')}</button>
+          </div>
+        </div>
       </div>
 
       <div class="rcard ${state.hasDoctor?'on':''} ${docOk?'':'disabled'}">
@@ -1020,6 +1030,8 @@ function renderSetupRoles(){
   document.getElementById('kPlus').onclick  = ()=>{ state.kCount++; state.kManual = true; rerender(renderSetupRoles); };
   document.getElementById('invMinus').onclick = ()=>{ state.invMin--; rerender(renderSetupRoles); };
   document.getElementById('invPlus').onclick  = ()=>{ state.invMin++; rerender(renderSetupRoles); };
+  document.getElementById('discMinus').onclick = ()=>{ state.discMin--; rerender(renderSetupRoles); };
+  document.getElementById('discPlus').onclick  = ()=>{ state.discMin++; rerender(renderSetupRoles); };
   document.getElementById('next').onclick = ()=>{
     clampRoles();
     if(grandchildCount() < 1) return;
@@ -1419,6 +1431,63 @@ function renderInvestigation(){
   tick();
 
   document.getElementById('invDone').onclick = ()=>{
+    stopInvestigation();
+    state.screen = 'discussion'; render();
+  };
+  wireBack();
+}
+
+/* Discussion with Dadi: a countdown like the investigation, after it. When it ends the alarm rings until the
+   button is pressed; the button then leads to Dadi's choice (পিঠা / বিষ). */
+function renderDiscussion(){
+  stopInvestigation();
+  const total = Math.max(1, state.discMin || 1) * 60;
+  const endAt = Date.now() + total*1000;
+
+  // Unlock the alarm while the tap that opened this screen is still active.
+  if(bellAudio){
+    bellAudio.muted = true;
+    bellAudio.play().then(()=>{ bellAudio.pause(); bellAudio.currentTime = 0; bellAudio.muted = false; })
+      .catch(()=>{ bellAudio.muted = false; });
+  }
+
+  app.innerHTML = roundCard(`
+    <h2>দাদির সাথে আলাপ</h2>
+    <div class="dtalk-stage">
+      <div class="dt-av l" aria-hidden="true">${icon('nani')}</div>
+      <div class="dt-av r" aria-hidden="true">${icon('police')}</div>
+      <div class="dtalk-say l" aria-hidden="true"><span class="dtalk-dot"></span><span class="dtalk-dot"></span><span class="dtalk-dot"></span></div>
+      <div class="dtalk-say r" aria-hidden="true"><span class="dtalk-dot"></span><span class="dtalk-dot"></span><span class="dtalk-dot"></span></div>
+    </div>
+    <p class="disc-note">পুলিশের খবর শুনে দাদি ভাবছেন, কাকে পিঠা আর কাকে বিষ দেবেন</p>
+    <div class="inv-clock" id="discClock">${fmtClock(total)}</div>
+  `, `
+    <button class="btn" id="discDone">${icon('safe')} আলাপ শেষ</button>
+  `, 'investigation');
+
+  const tick = () => {
+    const clock = document.getElementById('discClock');
+    if(!clock) return stopInvestigation();
+    const left = Math.max(0, Math.ceil((endAt - Date.now())/1000));
+    if(left > 0){
+      clock.textContent = fmtClock(left);
+      clock.style.color = left > WARN ? mixInk(0) : mixInk(1 - left/WARN);
+      clock.classList.toggle('warn', left <= WARN);
+      return;
+    }
+    clearInterval(invTimer); invTimer = null;
+    clock.textContent = 'আলাপ সময় শেষ';
+    clock.style.color = '';
+    clock.classList.remove('warn');
+    clock.classList.add('done');
+    // keep ringing every 4 seconds until the button is pressed
+    ringAlarm();
+    invAlarmTimer = setInterval(ringAlarm, 4000);
+  };
+  invTimer = setInterval(tick, 250);
+  tick();
+
+  document.getElementById('discDone').onclick = ()=>{
     stopInvestigation();
     state.screen = 'distribution'; render();
   };
@@ -1854,6 +1923,12 @@ function computeResults(){
   }
 
   state.players.forEach(p=>{ p.total = p.baseTotal + (p.roundScore||0); });
+  // Per-round record for the scoreboard details: round number, character, points.
+  // Replaces this round's entry if the results are calculated again.
+  state.players.forEach(p=>{
+    p.rounds = (p.rounds||[]).filter(r=>r.round!==state.round);
+    p.rounds.push({ round: state.round, character: p.role||null, pts: p.roundScore||0 });
+  });
 }
 
 function renderResults(){
@@ -1864,7 +1939,7 @@ function renderResults(){
     </tr>`).join('');
   app.innerHTML = `<section class="panel game-panel" data-back="policeLedger">
     <h2>রাউন্ড ${bn(state.round)} ফলাফল</h2>
-    <table><tr><th>নাম</th><th>চরিত্র</th><th>এই রাউন্ডের পয়েন্ট</th></tr>${rows}</table>
+    <table><tr><th>নাম</th><th>চরিত্র</th><th>পয়েন্ট</th></tr>${rows}</table>
     <div class="exit-actions">
       <button class="btn ghost" id="endGame">${icon('trophy')} খেলা শেষ করুন</button>
       <button class="btn" id="b7">${icon('play')} পরবর্তী রাউন্ড</button>
@@ -1911,15 +1986,15 @@ function rankBoard(list){
   list.forEach(p=>{
     const k = pcNorm(p.name) || p.name;
     const e = byName.get(k);
-    if(e){ e.total += (p.total||0); e.left = e.left && !!p.left; e.joined = e.joined || !!p.joined; }
-    else byName.set(k, { name:p.name, total:p.total||0, left:!!p.left, joined:!!p.joined });
+    if(e){ e.total += (p.total||0); e.left = e.left && !!p.left; e.joined = e.joined || !!p.joined; e.rounds = [...e.rounds, ...(p.rounds||[])]; }
+    else byName.set(k, { name:p.name, total:p.total||0, left:!!p.left, joined:!!p.joined, rounds:[...(p.rounds||[])] });
   });
   const sorted = [...byName.values()].sort((a,b)=>(b.total||0)-(a.total||0));
   let lastTotal=null, lastRank=0;
   return sorted.map(p=>{
     const t = p.total||0;
     if(lastTotal===null || t!==lastTotal){ lastRank+=1; lastTotal=t; }
-    return {name:p.name, total:t, rank:lastRank, left:!!p.left, joined:!!p.joined};
+    return {name:p.name, total:t, rank:lastRank, left:!!p.left, joined:!!p.joined, rounds:p.rounds||[]};
   });
 }
 
@@ -2129,16 +2204,55 @@ async function downloadScoreboardJPG(title, roundsText, dateText, list, playersT
 function scoreboardPanel(scrollHtml, footerHtml){
   return `<section class="panel game-panel setup-panel"><div class="setup-scroll">${scrollHtml}</div>${footerHtml}</section>`;
 }
+let boardRowsCache = [];
 function scoreboardTable(list){
-  const rows = rankBoard(list).map(({name,total,rank,left,joined})=>{
+  boardRowsCache = rankBoard(list);
+  const rows = boardRowsCache.map(({name,total,rank,left,joined},i)=>{
     const cls = rank<=3 ? ` class="rank-${rank}"` : '';
     const crown = rank===1 ? ` <span class="crown" title="প্রথম">${icon('crown')}</span>` : '';
     const out = left ? ` <span class="chg chg-out" title="বের হয়েছে">${icon('userMinus')}</span>` : '';
     const inn = joined ? ` <span class="chg chg-in" title="যোগ হয়েছে">${icon('userPlus')}</span>` : '';
-    return `<tr${cls}><td class="rank-cell">${bn(rank)}</td><td class="name-cell">${esc(name)}${crown}${out}${inn}</td><td>${bn(total)}</td></tr>`;
+    return `<tr${cls} data-bidx="${i}" tabindex="0" title="বিস্তারিত দেখতে চাপুন"><td class="rank-cell">${bn(rank)}</td><td class="name-cell">${esc(name)}${crown}${out}${inn}</td><td>${bn(total)}</td></tr>`;
   }).join('');
   return `<table><tr><th>ক্রম</th><th>নাম</th><th>মোট স্কোর</th></tr>${rows}</table>`;
 }
+
+// Click a scoreboard row: each round the player took part in, with the character and that round's points.
+function openBoardDetail(entry){
+  if(!entry) return;
+  closeBoardDetail();
+  const list = (entry.rounds||[]).slice().sort((a,b)=>a.round-b.round);
+  const rows = list.length
+    ? list.map(r=>`<div class="rd-row">
+        <div class="rd-main"><div class="rd-label">রাউন্ড ${bn(r.round)}</div><div class="rd-detail">${roleHTML(r.character)}</div></div>
+        <div class="rd-pts ${r.pts>0?'rd-pos':r.pts<0?'rd-neg':'rd-zero'}">${rdFmt(r.pts)}</div>
+      </div>`).join('')
+    : '<p class="rd-empty">এই খেলোয়াড়ের রাউন্ডের তথ্য পাওয়া যায়নি।</p>';
+  const wrap = document.createElement('div');
+  wrap.className = 'rd-wrap';
+  wrap.id = 'boardDetail';
+  wrap.innerHTML = `<div class="rd-box" role="dialog" aria-modal="true" aria-label="খেলোয়াড়ের রাউন্ড বিস্তারিত">
+      <button type="button" class="rd-close" aria-label="বন্ধ করুন">✕</button>
+      <div class="rd-head"><div class="rd-name">${esc(entry.name)}</div></div>
+      <div class="rd-list">${rows}</div>
+    </div>`;
+  wrap.onclick = e=>{ if(e.target===wrap) closeBoardDetail(); };
+  wrap.querySelector('.rd-close').onclick = closeBoardDetail;
+  document.body.appendChild(wrap);
+  document.addEventListener('keydown', bdKey);
+}
+function bdKey(e){ if(e.key==='Escape') closeBoardDetail(); }
+function closeBoardDetail(){
+  const el = document.getElementById('boardDetail');
+  if(el) el.remove();
+  document.removeEventListener('keydown', bdKey);
+}
+function boardRowOpen(e){
+  const tr = e.target.closest && e.target.closest('tr[data-bidx]');
+  if(tr) openBoardDetail(boardRowsCache[+tr.dataset.bidx]);
+}
+document.addEventListener('click', boardRowOpen);
+document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.closest && e.target.closest('tr[data-bidx]')) boardRowOpen(e); });
 
 function renderScoreboard(){
   // Final scoreboard for the game that just finished.
@@ -2351,7 +2465,7 @@ function pcLeaveStep3(){
 function applyLeave(){
   const p = state.players.find(x=>x.id===pcState.pid);
   if(!p){ closePlayerChange(); return; }
-  state.retired = [...(state.retired||[]), { name:p.name, total:p.total||0, left:true, joined:!!p.joined, leftRound:state.round }];
+  state.retired = [...(state.retired||[]), { name:p.name, total:p.total||0, left:true, joined:!!p.joined, leftRound:state.round, rounds:p.rounds||[] }];
   state.players = state.players.filter(x=>x!==p);
   state.total -= 1;
   if(pcState.kind==='kidnapper') state.kCount -= 1;
@@ -2516,7 +2630,7 @@ const TRANSFER_PREFIX = 'SHP1.';
 // Copy of the game at a given moment (roles included), so nothing is shared with the live state.
 function snapOf(src){
   return JSON.parse(JSON.stringify({
-    round: src.round, total: src.total, kCount: src.kCount, hasDoctor: !!src.hasDoctor, invMin: src.invMin,
+    round: src.round, total: src.total, kCount: src.kCount, hasDoctor: !!src.hasDoctor, invMin: src.invMin, discMin: src.discMin,
     players: src.players || [], retired: src.retired || []
   }));
 }
@@ -2547,6 +2661,7 @@ function completedBase(){
   base.kCount = state.kCount;          // settings as they are now
   base.hasDoctor = !!state.hasDoctor;
   base.invMin = state.invMin;
+  base.discMin = state.discMin;
   base.total = base.players.length;
   return base;
 }
@@ -2556,7 +2671,7 @@ function buildPayload(base){
     v: 1,
     round: base.round,
     createdAt: Date.now(),
-    settings: { total: base.players.length, kCount: base.kCount || 0, hasDoctor: !!base.hasDoctor, invMin: base.invMin || INV_MIN },
+    settings: { total: base.players.length, kCount: base.kCount || 0, hasDoctor: !!base.hasDoctor, invMin: base.invMin || INV_MIN, discMin: base.discMin || DISC_MIN },
     players: base.players.map(p => ({ name: p.name || '', total: p.total || 0, role: p.role || null, joined: !!p.joined })),
     retired: base.retired.map(r => ({ name: r.name || '', total: r.total || 0, leftRound: r.leftRound || base.round }))
   };
@@ -2598,7 +2713,7 @@ async function decodeTransfer(text){
     return { ok:true, payload:{
       v:1,
       round: +p.round || 0,
-      settings: { total:+p.settings.total||0, kCount:+p.settings.kCount||0, hasDoctor:!!p.settings.hasDoctor, invMin:+p.settings.invMin||INV_MIN },
+      settings: { total:+p.settings.total||0, kCount:+p.settings.kCount||0, hasDoctor:!!p.settings.hasDoctor, invMin:+p.settings.invMin||INV_MIN, discMin:+p.settings.discMin||DISC_MIN },
       players: p.players.map(x => ({ name:String(x.name||'').slice(0,40), total:+x.total||0, role:x.role||null, joined:!!x.joined })),
       retired: (p.retired || []).map(x => ({ name:String(x.name||'').slice(0,40), total:+x.total||0, leftRound:+x.leftRound||0 }))
     }};
@@ -2627,6 +2742,7 @@ function summaryRows(round, settings, players, retired, markFn){
     <div class="tr-card">
       <h3>খেলার সেটিং</h3>
       <div class="tr-kv"><span>তদন্তের সময়</span><b>${bn(settings.invMin)} মিনিট</b></div>
+      <div class="tr-kv"><span>দাদির সাথে আলাপ</span><b>${bn(settings.discMin || DISC_MIN)} মিনিট</b></div>
       <div class="tr-kv"><span>দাদি · পুলিশ</span><b>${bn(1)} জন · ${bn(1)} জন</b></div>
       <div class="tr-kv"><span>ছেলেধরা</span><b>${bn(settings.kCount)} জন</b></div>
       <div class="tr-kv"><span>নাতি-নাতনি</span><b>${bn(grand)} জন</b></div>
@@ -2890,6 +3006,7 @@ function startImported(){
   ns.screen = 'shuffle';
   ns.round = p.round + 1;
   ns.invMin = p.settings.invMin;
+  ns.discMin = p.settings.discMin || DISC_MIN;
   ns.kCount = Math.max(0, p.settings.kCount - leftNew.filter(x=>x.role==='kidnapper').length);
   ns.hasDoctor = p.settings.hasDoctor && !leftNew.some(x=>x.role==='doctor');
   ns.players = activeRaw.map((x,i)=>({ id:i, name:x.name, role:null, coin:null, total:x.total, verdict:null, roundScore:0,
