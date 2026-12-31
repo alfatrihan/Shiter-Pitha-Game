@@ -433,6 +433,8 @@ smoke.forEach(s=>scene.remove(s));
   // starting low and off to the side, then easing round to the front framing.
   // Orbit intro: camera travels an arc around the village, then holds still.
   // Returns a Promise that resolves when the camera has settled, so the UI can reveal names/options after it.
+  // Tap/click during the intro: jump straight to the final framing.
+  window.skipCameraIntro=function(){ window.__introSkipped=true; };
   window.playCameraIntro=function(ms=5200){
     return new Promise(resolve=>{
       if(reducedMotion || document.body.classList.contains('no-anim') || !camera){ resolve(); return; }
@@ -444,7 +446,8 @@ smoke.forEach(s=>scene.remove(s));
       let t0=null;
       function step(now){
         if(t0===null) t0=now;                 // use the frame's own timestamp so the clock starts cleanly
-        const k=Math.min(1,Math.max(0,(now-t0)/ms)), e=ease(k);
+        let k=Math.min(1,Math.max(0,(now-t0)/ms)); if(window.__introSkipped) k=1;
+        const e=ease(k);
         const a=a1+(a0-a1)*e;
         camera.position.set(c.x+Math.sin(a)*r, y0+(y1-y0)*e, c.z+Math.cos(a)*r);
         camera.lookAt(lookV);

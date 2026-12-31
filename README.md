@@ -17,8 +17,10 @@ Version: 1.0
 - Save and resume: up to 30 named save slots, plus automatic saving of the current game
 - Game history of up to 50 finished games
 - Transfer a game to another phone by scanning a QR code
-- Narrated rules in Bengali, with a separate track for the story and the rules
+- Narrated rules in Bengali
 - Adjustable investigation timer
+- Optional ferriwalas (street sellers), 0 or more, each with its own item, price and account. Buyers can buy one item from each ferriwala on a sales screen, shown after the police investigation
+- Optional Pitha Chor (পিঠাচোর), a hidden thief role. It needs at least 5 players. The setup sets how many people the Pitha Chor must pick. By default this is 2 of every 5 grandchildren (5 grandchildren gives 2 picks, 10 gives 4), and it updates automatically until changed by hand (from 1 up to one less than the number of grandchildren)
 - Responsive layout for phones (portrait) and desktop screens
 - Keyboard support: arrow keys and Enter on the main menu, Escape to close popups
 
@@ -44,6 +46,18 @@ Version: 1.0
 
 During a round, the Police can use two tools: an investigation timer, and a police ledger for recording card checks, bribes and handovers.
 
+### Pitha Chor (optional)
+
+Turn on Pitha Chor in the setup. The Pitha Chor is not chosen at the start of the round. It stays hidden.
+
+1. Grandma gives a pitha to every grandchild, and poison to every kidnapper plus one more. The extra poison is for the Pitha Chor.
+2. After the distribution, the group picks one of the remaining players as the Pitha Chor. On the same screen, if the Pitha Chor got a pitha, the group then picks the number of suspected real grandchildren set in the setup.
+3. If the Pitha Chor got poison, she is caught and loses 100 points. The Doctor cannot treat her.
+4. If she got a pitha, she picks the number of people set in the setup, from those who got a pitha. If every pick is a real grandchild, she can take the pitha of one of them. That grandchild loses its points and the points move to the Pitha Chor. A wrong pick means no theft.
+5. If she got a pitha and was not caught, she gets +200 points. If she also steals, she gets +200 more.
+
+The Pitha Chor can also pay a bribe to the Police. The bribe is entered in the police ledger, in the same way as a kidnapper's bribe.
+
 ### Changing players during a game
 
 From the results screen, a player can leave or a new player can join. A player who leaves keeps their score and is shown in the scoreboard. The game requires at least 4 players to remain.
@@ -52,9 +66,12 @@ From the results screen, a player can leave or a new player can join. A player w
 
 The menu at the top right of each round screen offers:
 
-- **Setup change:** change the investigation timer, and the split between kidnappers and grandchildren. The total number of players stays the same: adding a kidnapper removes a grandchild, and the reverse. Each group keeps at least one player. The investigation time applies from the next investigation. A new kidnapper count applies from the next round, because the roles of the current round are already set. If no roles have been chosen yet in the round, it applies immediately.
 - **Transfer to phone:** send the current game to another phone by QR code.
 - **Exit:** save the game under a name, or leave without saving.
+
+### Changing the setup between rounds
+
+On the round results screen, the **Setup change** button sits next to the join and leave buttons. It opens the same role cards as the setup step: the investigation timer, the decision timer for Grandma, the number of kidnappers, and the optional roles (Doctor, Pitha Chor and ferriwalas). The total number of players stays the same, so adding a kidnapper removes a grandchild and the reverse. Each group keeps at least one player. Press Save and confirm. The new setup is used from the next round.
 
 ## Scoring
 
@@ -64,15 +81,20 @@ The menu at the top right of each round screen offers:
 | Kidnapper receives pitha and escapes | +300 |
 | Kidnapper receives poison and is caught | -100 |
 | Real grandchild receives poison | 0 |
-| Grandma correctly poisons a kidnapper (per kidnapper) | +100 |
+| Pitha Chor is poisoned and caught | -100 |
+| Pitha Chor gets a pitha and is not caught | Pitha Chor +200 |
+| Pitha Chor steals a pitha (every pick is a real grandchild who got a pitha, and one of them is chosen as the victim) | Pitha Chor +400 in total (+200 for getting a pitha and not being caught, +200 for the theft), victim -200 (the victim's pitha points move to the Pitha Chor) |
+| Grandma correctly poisons a kidnapper or the Pitha Chor (per person) | +100 |
 | Grandma poisons a real grandchild (per mistake) | -50 |
 | Role base points per round: Grandma / Police / Doctor | +400 / +200 / +100 |
 | Doctor treats a real grandchild | Doctor +100, Grandchild +100 |
 | Doctor treats a kidnapper | Kidnapper +100, Doctor -50 |
 | Police check a grandchild's card | Grandchild +50, Police -50 |
-| Grandma or a kidnapper pays a bribe to the Police | Payer loses the amount, Police gains it |
-| Grandma hands over kidnappers on the ledger (per kidnapper) | Police +50 |
+| Grandma, a kidnapper or the Pitha Chor pays a bribe to the Police | Payer loses the amount, Police gains it |
+| Police hands over a kidnapper or the Pitha Chor to Grandma (per person) | Police +50 |
 | Grandma hands over no kidnapper (when kidnappers exist) | Police -50 |
+| Ferriwala sells items | Ferriwala +(selling price x items sold) |
+| Buyer buys an item from a ferriwala | Buyer +(real price - price paid), so a loss when the price paid is higher |
 
 Points are calculated for each round and added to the running total.
 
