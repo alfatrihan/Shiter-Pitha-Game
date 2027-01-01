@@ -418,3 +418,89 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .bd-box .bd-grid .bd-cnt .bd-char .ico{width:18px;height:18px}
 .bd-box .bd-grid .bd-cnt-val{font-size:.85rem;padding:2px 12px;white-space:nowrap}
 
+
+#liveInfo .rd-section{font-weight:700;color:var(--ink);margin:12px 0 6px;font-size:.9rem}
+#liveInfo .rd-change{margin-left:auto;flex:none;border:none;border-radius:999px;background:var(--cream-2);color:var(--leaf-dark);font:inherit;font-weight:700;font-size:.8rem;padding:4px 10px;cursor:pointer}
+#liveInfo .rd-role{font-size:.8rem;flex:none}
+#liveInfo .rd-pick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+#liveInfo .rd-note{text-align:center;color:var(--leaf-dark);font-weight:700;font-size:.85rem;margin:10px 0 0}
+
+/* compact round-details and confirm popups, no divider lines */
+.game-menu-sep{display:none!important}
+#liveInfo .rd-box{font-size:13px;padding:14px 12px 12px;max-width:340px}
+#liveInfo .rd-box .rd-badge{font-size:.78rem;padding:3px 10px}
+#liveInfo .rd-box .rd-sub{font-size:.78rem}
+#liveInfo .rd-box .rd-section{font-size:.78rem;margin:10px 0 4px}
+#liveInfo .rd-box .rd-list{padding:2px 12px;box-shadow:none}
+#liveInfo .rd-box .rd-row{padding:6px 0;gap:8px;border-bottom:0}
+#liveInfo .rd-box .rd-row:after{display:none!important}
+#liveInfo .rd-box .rd-name{font-size:.84rem}
+#liveInfo .rd-box .rd-role{font-size:.76rem}
+#liveInfo .rd-box .rd-val{font-size:.76rem;min-width:0;padding:2px 10px}
+#liveInfo .rd-box .ico{width:14px;height:14px}
+#liveInfo .rd-box .rd-change{flex:none;width:30px;height:30px;padding:0;margin-left:auto;display:inline-grid;place-items:center;border:none;border-radius:50%;background:var(--cream-2);cursor:pointer}
+#liveInfo .rd-box .rd-change .ico{width:15px;height:15px;color:var(--leaf-dark)}
+#liveInfo .rd-box .cand{font-size:.78rem;padding:5px 10px}
+#liveInfo .rd-box .btn.ghost{font-size:.85rem;padding:8px;margin-top:8px}
+#liveInfo .rd-box .rd-note{font-size:.76rem}
+#liveInfo .rd-box .rd-pick{gap:5px}
+.pc-box{font-size:13px;padding:14px 12px 12px}
+.pc-box .pc-title{font-size:.95rem;margin-right:36px}
+.pc-box .pc-note{font-size:.78rem;margin:6px 0 0}
+.pc-box .pc-actions{gap:6px;margin-top:10px}
+.pc-box .btn{font-size:.85rem;padding:9px 8px;margin-top:0}
+
+/* round details: fixed three-column rows so spacing is even; empty cells for hidden roles */
+#liveInfo .rd-box .rd-row{display:grid!important;grid-template-columns:1fr 118px 30px;align-items:center;column-gap:8px;padding:7px 0}
+#liveInfo .rd-box .rd-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#liveInfo .rd-box .rd-role{display:flex;justify-content:flex-end;align-items:center;gap:4px;min-width:0;overflow:hidden;white-space:nowrap;font-size:.76rem}
+#liveInfo .rd-box .rd-val{justify-self:end}
+#liveInfo .rd-box .rd-change{justify-self:end}
+
+/* every round-details row has the same height, so the spacing is even */
+#liveInfo .rd-box .rd-row{height:50px!important;padding:0!important}
+
+/* balanced sizes for the round-details and change popups */
+#liveInfo .rd-box{font-size:14px}
+#liveInfo .rd-box .rd-row{height:42px!important}
+#liveInfo .rd-box .rd-name{font-size:.9rem}
+#liveInfo .rd-box .rd-role{font-size:.8rem}
+#liveInfo .rd-box .rd-val{font-size:.8rem}
+#liveInfo .rd-box .rd-section{font-size:.84rem;margin:12px 0 4px}
+#liveInfo .rd-box .rd-badge{font-size:.8rem}
+#liveInfo .rd-box .rd-sub{font-size:.8rem}
+#liveInfo .rd-box .ico{width:15px;height:15px}
+#liveInfo .rd-box .rd-change{width:28px;height:28px}
+#liveInfo .rd-box .rd-note{font-size:.8rem}
+.pc-box{font-size:14px}
+.pc-box .pc-title{font-size:1rem}
+.pc-box .pc-label{font-size:.9rem}
+.pc-box .pc-sub{font-size:.76rem}
+.pc-box .pc-note{font-size:.82rem}
+.pc-box .btn{font-size:.9rem;padding:10px 8px}
+.pc-box .pc-opt{padding:9px 12px}
+
+/* read-only details: values sit at the right edge, no empty spacer column */
+#liveInfo .rd-box .rd-row{grid-template-columns:1fr 150px!important}
+#liveInfo .rd-box .rd-row > span:empty{display:none}
+#liveInfo .rd-box .rd-val{justify-self:end}
+#liveInfo .rd-box .rd-role{justify-content:flex-end;justify-self:end}
+
+
+/* Home screen: logo, the three menu options and the game-info button all appear together, with the same timing. */
+.welcome-intro .intro-title,
+.welcome-intro .intro-options{animation:none!important;transform:none!important;filter:none!important}
+.welcome-intro.revealed .intro-title,
+.welcome-intro.revealed .intro-options{opacity:1;animation:homeSync 1s ease-out 0s both!important}
+body.welcome-revealed .about-fab{animation:homeSyncFab 1s ease-out 0s both!important;pointer-events:auto}
+@keyframes homeSync{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+@keyframes homeSyncFab{0%{opacity:0;visibility:hidden}100%{opacity:1;visibility:visible}}
+.welcome-intro.await-camera .intro-title,.welcome-intro.await-camera .intro-options{opacity:0!important;animation:none!important}
+.welcome-intro.settled .intro-title,.welcome-intro.settled .intro-options{opacity:1!important;animation:none!important}
+body .about-fab.settled{opacity:1;visibility:visible;animation:none!important}
+
+/* Setup-change popup: the body scrolls, the save button stays fixed at the bottom. */
+.rd-box.sc-box{display:flex;flex-direction:column;overflow:hidden;padding-bottom:10px}
+.rd-box.sc-box .sc-body{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior:contain;padding-right:2px}
+.rd-box.sc-box .sc-body::-webkit-scrollbar{display:none}
+.rd-box.sc-box .pc-actions{flex:none;margin:0;padding-top:10px;background:var(--cream);position:relative;z-index:2}

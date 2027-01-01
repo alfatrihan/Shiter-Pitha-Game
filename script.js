@@ -37,6 +37,7 @@ const ICON = {
   speakerOn:  SVG('<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>'),
   speakerOff: SVG('<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5" opacity=".45"/>'),
   settings: SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'),
+  sliders:  SVG('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'),
   play:     SVG('<path d="M7 5l12 7-12 7z"/>'),
   close:    SVG('<path d="M6 6l12 12M18 6L6 18"/>'),
   help:     SVG('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><circle cx="12" cy="17.5" r=".8" fill="currentColor"/>'),
@@ -407,13 +408,16 @@ function wireGameMenu(){
     m.className = 'game-menu';
     const exitItem = `<button type="button" class="game-menu-item gm-exit" data-k="exit"><span class="gm-ico">${icon('exit')}</span><span class="gm-lbl">বের হবো</span></button>`;
     m.innerHTML = inSetup ? exitItem : `
+      <button type="button" class="game-menu-item" data-k="rdetail"><span class="gm-ico">${icon('safe')}</span><span class="gm-lbl">রাউন্ডের বিবরণ</span></button>
+      <div class="game-menu-sep" role="separator"></div>
       <button type="button" class="game-menu-item" data-k="transfer"><span class="gm-ico">${icon('transfer')}</span><span class="gm-lbl">ফোনে ট্রান্সফার</span></button>
       <div class="game-menu-sep" role="separator"></div>
       <button type="button" class="game-menu-item gm-exit" data-k="exit"><span class="gm-ico">${icon('exit')}</span><span class="gm-lbl">বের হবো</span></button>`;
     m.querySelectorAll('button').forEach(x=>{
       x.onclick = ()=>{
-        menuOpen = false;
-        if(x.dataset.k === 'transfer'){ state.returnTo = state.screen; state.screen = 'transfer'; render(); }
+        closeGameMenu();   // remove the menu from the screen, not just mark it closed
+        if(x.dataset.k === 'rdetail'){ openLiveInfo(); }
+        else if(x.dataset.k === 'transfer'){ state.returnTo = state.screen; state.screen = 'transfer'; render(); }
         else if(x.dataset.k === 'exit'){
           if(inSetup){ state = freshState(); render(); }     // setup: leave directly, nothing saved
           else { autoSave(); openOverlay('exitConfirm'); }
@@ -836,11 +840,18 @@ function stepDots(step){
 /* ---------- Back button: a small round icon, fixed at the top-left corner of the screen ----------
    Each card carries data-back="<screen>". wireBack() reads it and places the button above the card. */
 function removeBackFab(){ document.querySelectorAll('.back-fab').forEach(b=>b.remove()); }
+// True once round 1 has started (a later round, or any saved round record). Setup must then stay closed.
+function gameStarted(){
+  return state.round > 1 || state.players.some(p => (p.rounds||[]).length > 0);
+}
 function wireBack(){
   removeBackFab();
   const sec = app.querySelector('section[data-back]');
   const to = sec && sec.dataset.back;
   if(!to) return;
+  // Once the game has started, the setup screens are closed: going back there would reset the round number
+  // and leave old round records in the running total. Setup changes are made only from the results screen.
+  if(SETUP_SCREENS.includes(to) && gameStarted()) return;
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'back-fab';
@@ -1292,7 +1303,7 @@ function renderSetupReady(){
       <button class="btn" id="startR">${icon('play')} রাউন্ড ১ শুরু করুন</button>
     </div>
   </section>`;
-  document.getElementById('startR').onclick = ()=>{ state.round = 1; state.pick = null; state.kManual = true; state.screen='shuffle'; render(); };
+  document.getElementById('startR').onclick = ()=>{ if(gameStarted()) return; state.round = 1; state.pick = null; state.kManual = true; state.screen='shuffle'; render(); };
   wireBack();
 }
 
@@ -1360,7 +1371,7 @@ function renderShuffle(){
 function renderRoundRoles(){
   saveGame();
   // Real characters are set later in the round; clear them when coming back to this step.
-  state.players.forEach(p=>{ if(SPLIT_ROLES.includes(p.role) || p.role==='pithachor') p.role = null; });
+  state.players.forEach(p=>{ if(!p.preset && (SPLIT_ROLES.includes(p.role) || p.role==='pithachor')) p.role = null; });
   // Pitha chor's picks and theft belong to one round only.
   state.pcPicks = []; state.pcVictim = null;
   const LABEL = {nani:['দাদি','nani'], police:['পুলিশ','police'], doctor:['হাতুড়ে ডাক্তার','doctor'], feriwala:['ফেরিওয়ালা','feriwala'], pithachor:['পিঠাচোর','pithachor']};
@@ -2189,7 +2200,7 @@ function renderPoliceLedger(){
   const police = holderOf('police');
   const grandchildren = state.players.filter(p=>p.role==='grandchild');
   const kidnappers = state.players.filter(p=>p.role==='kidnapper');
-  const kidTotal = kidnappers.length;
+  const kidTotal = guiltyTotal();   // ছেলেধরা + পিঠাচোর: দুজনেই ধরিয়ে দেওয়া যাবে
 
   const hintRow = (id, txt) => `<div class="lg-hint" id="${id}"></div>`;
   const amtBox = (kind, p) => `<input type="text" inputmode="numeric" autocomplete="off" class="lg-amt ledger-amt" data-kind="${kind}" data-id="${p.id}" value="${p.payToPolice ? bn(p.payToPolice) : ''}" placeholder="০" aria-label="পরিমাণ">`;
@@ -2203,8 +2214,8 @@ function renderPoliceLedger(){
       </div>
       ${hintRow('lgHintNaniBribe')}
       <div class="lg-row">
-        <div class="lg-label">ধরিয়ে দেওয়া ছেলেধরা</div>
-        <div class="rstep" role="group" aria-label="ধরিয়ে দেওয়া ছেলেধরার সংখ্যা">
+        <div class="lg-label">ধরিয়ে দেওয়া গুপ্ত</div>
+        <div class="rstep" role="group" aria-label="ধরিয়ে দেওয়া গুপ্তদের সংখ্যা">
           <button type="button" class="lg-step" data-step="-1" aria-label="কমান" ${(nani.handover||0)<=0?'disabled':''}>${icon('minus')}</button>
           <span class="rval" id="lgHandoverNum">${bn(nani.handover||0)}</span>
           <button type="button" class="lg-step" data-step="1" aria-label="বাড়ান" ${(nani.handover||0)>=kidTotal?'disabled':''}>${icon('plus')}</button>
@@ -2494,7 +2505,7 @@ function renderResults(){
         <button class="btn ghost" id="resLeave">${icon('userMinus')} কেউ বের হবে</button>
       </div>
       <div class="exit-actions res-setup-row">
-        <button class="btn ghost" id="resSetup">${icon('settings')} সেটআপ চেঞ্জ</button>
+        <button class="btn ghost" id="resSetup">${icon('sliders')} সেটআপ চেঞ্জ</button>
       </div>
       <p class="res-change-note">এই পরিবর্তন শুধু পরবর্তী রাউন্ড থেকে কার্যকর হবে।</p>
     </div>
@@ -2516,7 +2527,7 @@ function renderResults(){
 function startNextRound(){
   state.doneSnap = snapOf(state);   // the game as it stood when this round was finished
   state.players.forEach(p=>{ p.role=null; p.coin=null; p.medicine=false; p.policeNote=null; p.cardSeen=null; p.handover=0; p.payToPolice=0; p.roundScore=0; p.baseTotal=undefined; p.verdict=null; p.fItem=null; p.fbuys=[]; });
-  state.round++; state.pick = null; state.screen='shuffle'; render();
+  state.round++; state.pick = null; state.players.forEach(p=>{ p.preset = false; }); state.screen='shuffle'; render();
 }
 
 const GAME_TITLE_JPG = 'শীতের পিঠা';
@@ -3065,8 +3076,39 @@ function showSetupEditor(){
   wireRoleStack(redraw);
   wrap.querySelector('#scSave').onclick = showSetupConfirm;
 }
+// Human-readable setup items, used to list what changes on the confirm step.
+const SETUP_LABELS = {
+  invMin:       ['তদন্তের সময়',     v => bn(v) + ' মিনিট'],
+  discMin:      ['আলোচনার সময়',     v => bn(v) + ' মিনিট'],
+  hasDoctor:    ['হাতুড়ে ডাক্তার',   v => v ? 'আছে' : 'নেই'],
+  hasPithaChor: ['পিঠাচোর',          v => v ? 'আছে' : 'নেই'],
+  pcCount:      ['পিঠা চুরির সংখ্যা', v => bn(v) + ' বার'],
+  ferCount:     ['ফেরিওয়ালা',        v => bn(v) + ' জন'],
+  kCount:       ['ছেলেধরা',           v => bn(v) + ' জন'],
+};
+// Compares the setup with the one from before the popup opened. Returns one row per change.
+function setupChangeRows(){
+  const rows = [];
+  Object.keys(SETUP_LABELS).forEach(k=>{
+    if(setupBefore[k] === state[k]) return;
+    const [lbl, fmt] = SETUP_LABELS[k];
+    rows.push({ lbl, from: fmt(setupBefore[k]), to: fmt(state[k]) });
+  });
+  // Grandchildren are not stored: they are what is left of the players, so work them out both ways.
+  const gBefore = state.total - FIXED_ROLES - (setupBefore.hasDoctor ? 1 : 0) - (setupBefore.hasPithaChor ? 1 : 0)
+                  - (setupBefore.ferCount || 0) - (setupBefore.kCount || 0);
+  const gNow = grandchildCount();
+  if(gBefore !== gNow) rows.push({ lbl: 'নাতি-নাতনি', from: bn(gBefore) + ' জন', to: bn(gNow) + ' জন' });
+  return rows;
+}
 function showSetupConfirm(){
+  const rows = setupChangeRows();
+  const list = rows.length
+    ? `<div class="pc-list">${rows.map(r=>`<div class="pc-opt pc-static"><span><span class="pc-label">${esc(r.lbl)}</span><span class="pc-sub">${esc(r.from)} → <b>${esc(r.to)}</b></span></span></div>`).join('')}</div>`
+    : '<p class="pc-note">কোনো পরিবর্তন হয়নি।</p>';
   const wrap = pcShell('নিশ্চিত করুন', `
+    <p class="pc-note">এই পরিবর্তনগুলো পরের রাউন্ড থেকে কার্যকর হবে:</p>
+    ${list}
     <p class="pc-note warn">এই সেটআপ সেভ হবে। পরের রাউন্ড এই সেটআপ অনুযায়ী চলবে।</p>
     <div class="pc-actions">
       <button type="button" class="btn ghost" id="scNo">${icon('back')} ফিরে যান</button>
@@ -3133,7 +3175,7 @@ function pcJoinStep2(){
     const active = state.players.some(p=>pcNorm(p.name)===key);
     if(left){
       pcWarn('ওই নামে আগে কেউ ছিল',
-        `${esc(name)} নামে আগে যে খেলোয়াড় বের হয়েছে, নতুন খেলোয়াড় সেই নামের স্কোর থেকেই শুরু হবে (${bn(left.total||0)})।`,
+        `${esc(name)} নামে আগে একজন খেলোয়াড় ছিল${left.leftRound ? ` (রাউন্ড ${bn(left.leftRound)} পর্যন্ত খেলে বের হয়েছিল)` : ''}। তার স্কোর ছিল ${bn(left.total||0)}। নতুন খেলোয়াড় ওই স্কোর থেকেই শুরু করবে, এবং তার আগের রাউন্ডগুলোর বিস্তারিতও এই খেলোয়াড়ের সঙ্গে যুক্ত থাকবে।`,
         'এই নামেই রাখুন', ()=>applyJoin(name, left), ()=>pcJoinStep2());
     } else if(active){
       pcWarn('একই নাম আছে',
@@ -3147,9 +3189,11 @@ function applyJoin(name, left){
   const nextId = state.players.reduce((m,p)=>Math.max(m, +p.id||0), -1) + 1;
   // Same name as someone who left: the new player continues that name's score.
   const startTotal = left ? (left.total||0) : 0;
+  // The earlier rounds of this name come along, so the round details add up to the starting score.
+  const carried = left ? (left.rounds||[]).map(r=>({...r})) : [];
   if(left) state.retired = (state.retired||[]).filter(r=>r!==left);
   state.players.push({ id:nextId, name, role:null, coin:null, total:startTotal, verdict:null, roundScore:0,
-                       medicine:false, cardSeen:false, payToPolice:0, handover:0, joined:true, joinedRound:state.round });
+                       medicine:false, cardSeen:false, payToPolice:0, handover:0, joined:true, joinedRound:state.round, rounds:carried });
   state.total += 1;
   if(pcState.kind==='kidnapper') state.kCount += 1;
   if(pcState.kind==='doctor') state.hasDoctor = true;
@@ -3159,6 +3203,126 @@ function applyJoin(name, left){
   render();
 }
 
+
+/* ===================== রাউন্ডের বিবরণ (৩-ডট মেনু) ===================== */
+// Role counts the round is set up with. A character change only swaps two players' roles, so these never change.
+function roundDetailCounts(){
+  return [
+    ['nani', 1],
+    ['police', 1],
+    ['doctor', state.hasDoctor ? 1 : 0],
+    ['grandchild', pcGrand()],
+    ['kidnapper', state.kCount],
+    ['feriwala', feriCount()],
+    ['pithachor', state.hasPithaChor ? 1 : 0]
+  ];
+}
+let rdFrom = null;   // the player whose character is being changed (first tap on বদল)
+
+function liveKey(e){ if(e.key === 'Escape') closeLiveInfo(); }
+function closeLiveInfo(){
+  const el = document.getElementById('liveInfo');
+  if(el) el.remove();
+  document.removeEventListener('keydown', liveKey);
+  rdFrom = null;
+}
+function openLiveInfo(){
+  closeLiveInfo();
+  const wrap = document.createElement('div');
+  wrap.className = 'rd-wrap';
+  wrap.id = 'liveInfo';
+  wrap.onclick = e=>{ if(e.target === wrap) closeLiveInfo(); };
+  document.body.appendChild(wrap);
+  document.addEventListener('keydown', liveKey);
+  renderLiveInfo();
+}
+
+function renderLiveInfo(note){
+  const wrap = document.getElementById('liveInfo');
+  if(!wrap) return;
+  // Once the results are shown, the round is decided: characters can no longer be changed.
+  const locked = state.screen === 'results';
+  // Every row uses the same three columns (name | value | action), so the spacing matches across rows.
+  const charRows = roundDetailCounts().filter(([,n])=>n>0).map(([k,n])=>
+    `<div class="rd-row"><span class="rd-name">${roleHTML(k)}</span><span class="rd-val">${bn(n)} জন</span><span></span></div>`).join('');
+  const playerRows = state.players.map(p=>{
+    // A character that is not revealed yet leaves its cells empty.
+    const role = p.role ? `<span class="rd-role">${roleHTML(p.role)}</span>` : `<span class="rd-role"></span>`;
+    // Read-only view: no change controls here, the spacer keeps the columns aligned.
+    const btn = `<span></span>`;
+    return `<div class="rd-row"><span class="rd-name">${esc(p.name)}</span>${role}${btn}</div>`;
+  }).join('');
+  wrap.innerHTML = `<div class="rd-box" role="dialog" aria-modal="true">
+      <button type="button" class="rd-close" aria-label="বন্ধ করুন">✕</button>
+      <div class="rd-head"><span class="rd-badge">রাউন্ড ${bn(state.round)} চলছে</span><div class="rd-sub">মোট খেলোয়াড়: ${bn(state.total)} জন</div></div>
+      <div class="rd-section">এই রাউন্ডে কত জন কোন ক্যারেক্টার</div>
+      <div class="rd-list">${charRows}</div>
+      <div class="rd-section">কে কোন ক্যারেক্টার পেয়েছে</div>
+      <div class="rd-list">${playerRows}</div>
+      ${note ? `<p class="rd-note">${note}</p>` : ''}
+    </div>`;
+  wrap.querySelector('.rd-close').onclick = closeLiveInfo;
+}
+
+// Only these characters can be changed from the round details; the others fix the pitha/poison count.
+const NON_PICK_CHARS = ['grandchild','kidnapper','pithachor'];
+// Step 1: choose the character this player should take. Each option shows how many of it are held now.
+function openCharPicker(pid){
+  const p = state.players.find(x=>x.id===pid);
+  if(!p) return;
+  const rows = roundDetailCounts().filter(([r,n])=>n>0 && NON_PICK_CHARS.includes(r)).map(([r,n])=>{
+    const isOwn = p.role === r;
+    const held = state.players.filter(x=>x.role===r && x.id!==pid).length;
+    const sub = isOwn ? 'এখন এই ক্যারেক্টার' : `${bn(held)}/${bn(n)} জন`;
+    return `<button type="button" class="pc-opt" data-role="${r}" ${isOwn?'disabled':''}>${icon(ROLE_ICON[r])}<span><span class="pc-label">${ROLE_LABEL[r]}</span><span class="pc-sub">${sub}</span></span></button>`;
+  }).join('');
+  const wrap = pcShell(`${esc(p.name)}-এর ক্যারেক্টার`, `<p class="pc-note">দাদি, পুলিশ, ডাক্তার ও ফেরিওয়ালা রাউন্ড শুরুতেই ঠিক হয়, তাই এখানে বদলানো যায় না।</p><div class="pc-list">${rows}</div>`);
+  wrap.querySelectorAll('.pc-opt[data-role]').forEach(b=>{
+    if(b.disabled) return;
+    b.onclick = ()=>{
+      const r = b.dataset.role;
+      const needed = roundDetailCounts().find(([k])=>k===r)[1];
+      const held = state.players.filter(x=>x.role===r && x.id!==pid).length;
+      // A free slot is taken directly; a full one needs someone to step out first.
+      if(held < needed) confirmMove(p, r, null);
+      else openHolderPicker(p, r);
+    };
+  });
+}
+
+// Step 2 (only when the character is full): choose who steps out of it.
+function openHolderPicker(p, r){
+  const holders = state.players.filter(x=>x.role===r && x.id!==p.id);
+  const list = holders.map(h=>`<button type="button" class="pc-opt" data-pid="${h.id}"><span><span class="pc-label">${esc(h.name)}</span><span class="pc-sub">${ROLE_LABEL[r]} থেকে সরবে</span></span></button>`).join('');
+  const wrap = pcShell(`${ROLE_LABEL[r]} থেকে কাকে সরাবেন?`,
+    `<p class="pc-note">${ROLE_LABEL[r]}-এর সংখ্যা এখন পূর্ণ, তাই একজনকে সরাতে হবে।</p><div class="pc-list">${list}</div>`);
+  wrap.querySelectorAll('.pc-opt').forEach(b=>{
+    b.onclick = ()=>{
+      const h = state.players.find(x=>x.id===+b.dataset.pid);
+      if(h) confirmMove(p, r, h);
+    };
+  });
+}
+
+// Final step: confirm the change. If someone stepped out (h), their character becomes empty.
+function confirmMove(p, r, h){
+  const from = p.role ? ROLE_LABEL[p.role] : 'ভূমিকা নেই';
+  const extra = h ? `<p class="pc-note">${esc(h.name)} আর ${ROLE_LABEL[r]} থাকবে না, তার ভূমিকা খালি হবে।</p>` : '';
+  const wrap = pcShell('ক্যারেক্টার বদল', `
+    <p class="pc-note">${esc(p.name)}-এর ক্যারেক্টার ${from} থেকে <b>${ROLE_LABEL[r]}</b> হবে।</p>${extra}
+    <div class="pc-actions">
+      <button type="button" class="btn ghost" id="rdNo">না</button>
+      <button type="button" class="btn" id="rdYes">হ্যাঁ, বদলাও</button>
+    </div>`);
+  wrap.querySelector('#rdNo').onclick = ()=>{ closePlayerChange(); };
+  wrap.querySelector('#rdYes').onclick = ()=>{
+    if(h){ h.role = null; h.autoRole = false; h.preset = false; }
+    p.role = r; p.autoRole = false; p.preset = true;
+    closePlayerChange();
+    saveGame();
+    renderLiveInfo('ক্যারেক্টার বদলানো হয়েছে।');
+  };
+}
 
 /* ===================== ফোনে ট্রান্সফার (export) ও ইম্পোর্ট ===================== */
 const TRANSFER_PREFIX = 'SHP1.';
